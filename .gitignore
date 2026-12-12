@@ -1,0 +1,72 @@
+# ===== Unity 工程 忽略规则 =====
+# 说明：只忽略可再生的中间产物；Assets / Packages / ProjectSettings 必须纳入版本控制。
+
+# --- Unity 自动生成目录（体积最大，绝对不能提交）---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# --- 自动生成的工程文件（Unity 会重建）---
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# --- IDE / 编辑器 ---
+.vs/
+.idea/
+.gradle/
+.vscode/
+
+# --- 系统与资源管理器 ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+[Tt]humbs.db
+Thumbs.db
+
+# --- 构建产物 ---
+*.apk
+*.aab
+*.unitypackage
+*.app
+/[Ee]xported[Oo]bj/
+*.stackdump
+
+# --- Unity 崩溃与诊断 ---
+sysinfo.txt
+crashlytics-build.properties
+/[Aa]ssets/[Aa]ssetStoreTools*
+/[Aa]ssets/[Pp]lugins/[Ee]ditor/JetBrains*
+
+# --- 包管理器缓存 ---
+/[Pp]ackages/*/obj/
+/[Pp]ackages/*/.git*
+
+# --- 备份与临时文件 ---
+*~
+*.bak
+*.orig
+*.rej

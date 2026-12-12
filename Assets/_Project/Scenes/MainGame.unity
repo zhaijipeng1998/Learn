@@ -506,8 +506,8 @@ Transform:
   m_GameObject: {fileID: 245000730}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5, y: -1, z: 0}
-  m_LocalScale: {x: 6, y: 0.4, z: 1}
+  m_LocalPosition: {x: -5, y: -0.875, z: 0}
+  m_LocalScale: {x: 6, y: 0.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 529882946}
@@ -656,8 +656,8 @@ Transform:
   m_GameObject: {fileID: 323473734}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5, y: -1, z: 0}
-  m_LocalScale: {x: 6, y: 0.4, z: 1}
+  m_LocalPosition: {x: 5, y: -0.875, z: 0}
+  m_LocalScale: {x: 6, y: 0.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 529882946}
@@ -814,6 +814,7 @@ MonoBehaviour:
   _input: {fileID: 440641233}
   _sourceBehaviours:
   - {fileID: 777568940}
+  - {fileID: 94670317}
   _isVisibleOnStart: 0
 --- !u!114 &440641233
 MonoBehaviour:
@@ -959,8 +960,8 @@ Transform:
   m_GameObject: {fileID: 647884163}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.5, y: 1.6999999, z: 0}
-  m_LocalScale: {x: 5, y: 0.4, z: 1}
+  m_LocalPosition: {x: -3.5, y: 1.8249999, z: 0}
+  m_LocalScale: {x: 5, y: 0.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 529882946}
@@ -1370,6 +1371,7 @@ MonoBehaviour:
   _launchAttack: {fileID: 11400000, guid: ef4e68d8cadbcbb42baa14f0a7e624f2, type: 2}
   _airAttack: {fileID: 11400000, guid: 3c364032e6c092b418eb64e70832e88b, type: 2}
   _defaultComboWindow: 0.35
+  _logCombatEvents: 1
 --- !u!114 &777568951
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1698,8 +1700,8 @@ Transform:
   m_GameObject: {fileID: 1312301941}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.5, y: 1.6999999, z: 0}
-  m_LocalScale: {x: 5, y: 0.4, z: 1}
+  m_LocalPosition: {x: 3.5, y: 1.8249999, z: 0}
+  m_LocalScale: {x: 5, y: 0.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 529882946}
@@ -1854,6 +1856,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1024
   _maxTargetsPerAttack: 8
+  _logHits: 1
 --- !u!4 &1588112033
 Transform:
   m_ObjectHideFlags: 0

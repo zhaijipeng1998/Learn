@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "status": "frozen",
+  "frozenAt": "2026-12-12",
+  "project": "2D 横版肉鸽武侠 · WuxiaRogue",
+  "source": "Game.md（数值速查 + 功能进度清单 v1）与 output/2D横版肉鸽武侠游戏设计文档.docx（v0.1）",
+  "items": [
+    { "id": "PLAT-001", "type": "platform", "name": "1920×1080 单屏、1 unit = 100 px、摄像机 Orthographic Size 5.4", "confirmed": true },
+    { "id": "NUM-001", "type": "numeric", "name": "主角移动/重力/跳跃/冲刺数值表（Game.md 二节）", "confirmed": true },
+    { "id": "MECH-001", "type": "mechanic", "name": "8 动作输入映射（AD/空格/S/Shift/U/I/O/上）", "confirmed": true },
+    { "id": "MECH-002", "type": "mechanic", "name": "三层场地结构：地面 -3.2 / 中层 -0.8 / 上层 1.9", "confirmed": true },
+    { "id": "MECH-003", "type": "mechanic", "name": "玩家状态机状态表与终态保护", "confirmed": true },
+    { "id": "UI-001", "type": "ui", "name": "全局调试面板：改数值不重进 Play", "confirmed": true },
+    { "id": "ART-001", "type": "art", "name": "四色板（纸白/墨灰/墨黑/朱红）与三层景深 15%/40%/100%", "confirmed": true }
+  ]
+}

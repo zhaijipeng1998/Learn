@@ -1,0 +1,116 @@
+{
+  "projectDir": "E:\\GameStudy\\WuxiaRogue",
+  "errorCount": 0,
+  "warningCount": 0,
+  "items": [
+    {
+      "level": "info",
+      "check": "spec",
+      "message": "已加载规格文件: project-spec.json",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "layout",
+      "message": "必需目录与文件齐全（13 个必需目录 / 3 个必需文件）",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "manifest",
+      "message": "包依赖 7 项，格式合法",
+      "path": "Packages/manifest.json",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "metaPairing",
+      "message": "22 个文件与 24 个目录的元数据配对完整",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "guidUnique",
+      "message": "46 个 GUID 全部唯一",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "scenes",
+      "message": "2 个场景均已写入构建列表（另有 1 条按规格抑制）",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "buildSettings",
+      "message": "构建列表 1 个条目均有效且启用",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "csharp",
+      "message": "检查了 13 个 C# 脚本",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "danglingGuids",
+      "message": "35 个被引用的 GUID 全部可在 Assets 中解析",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "absolutePaths",
+      "message": "未发现机器绝对路径",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "traceability",
+      "message": "冻结条目 7 个（已确认 7），工程引用覆盖率 7/7 = 100%",
+      "path": "E:\\GameStudy\\WuxiaRogue\\docs\\design-freeze.json",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "compileLog",
+      "message": "未在日志中发现编译错误（解析 bootstrap.log）",
+      "path": "",
+      "hint": "",
+      "files": []
+    },
+    {
+      "level": "info",
+      "check": "dotnetBuild",
+      "message": "未启用真实编译（加 --dotnet-build 启用，需要解决方案文件与 dotnet）",
+      "path": "",
+      "hint": "",
+      "files": []
+    }
+  ],
+  "scriptVersion": "1.1.0",
+  "ignored": {
+    "projectVersion": 1,
+    "scenes": 1
+  }
+}

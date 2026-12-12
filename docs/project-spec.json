@@ -1,0 +1,76 @@
+{
+  "requiredDirs": [
+    "Assets",
+    "Assets/_Project",
+    "Assets/_Project/Scripts",
+    "Assets/_Project/Scripts/Core",
+    "Assets/_Project/Scripts/Input",
+    "Assets/_Project/Scripts/Player",
+    "Assets/_Project/Data",
+    "Assets/_Project/Prefabs",
+    "Assets/_Project/Scenes",
+    "Assets/_Project/Art",
+    "Packages",
+    "ProjectSettings",
+    "docs"
+  ],
+  "recommendedDirs": [
+    "Assets/_Project/Scripts/Editor",
+    "Assets/_Project/Scripts/Combat",
+    "Assets/_Project/Scripts/Level",
+    "Assets/_Project/Scripts/UI"
+  ],
+  "requiredFiles": [
+    "ProjectSettings/ProjectVersion.txt",
+    "Packages/manifest.json",
+    "docs/design-freeze.json"
+  ],
+  "requireMetaForEveryAsset": true,
+  "requireScenesInBuildSettings": true,
+  "scanAbsolutePaths": true,
+  "scanDanglingGuids": true,
+  "danglingGuidLevel": "warn",
+  "builtinGuidAllowlist": [
+    "0000000000000000e000000000000000",
+    "04c410c9937594faa893a11dceb85f7e",
+    "073797afb82c5a1438f328866b10b3f0",
+    "11145981673336645838492a2d98e247",
+    "15d0c3709176029428a0da2f8cecf0b5",
+    "2ec995e51a6e251468d2a3fd8a686257",
+    "41439944d30ece34e96484bdb6645b55",
+    "44fc62292b65ab04eabcf310e799ccf6",
+    "5688ab254e4c0634f8d6c8e0792331ca",
+    "77774d9009bb81447b048c907d4c6273",
+    "7e60080c8cd24a2468cb08b4bfee5606",
+    "93446b5c5339d4f00b85c159e1159b7c",
+    "9dfc825aed78fcd4ba02077103263b40",
+    "a79441f348de89743a2939f4d699eac1",
+    "a97c105638bdf8b4a8650670310a4cd3",
+    "bf2edee5c58d82540a51f03df9d42094",
+    "c7d04ca57e5449d49ad9cee1c604bc26",
+    "ce09d4a80b88c5a4eb9768fab4f1ee00",
+    "cf852408f2e174538bcd9b7fda1c5ae7",
+    "d79e1c784eaf80c4585c0be7391f757a",
+    "de02b375720b5c445afe83cd483bedf3",
+    "e35a31e1679aeff489e202f5cc4853d5",
+    "e3d24661c1e055f45a7560c033dbb837",
+    "e6e9a19c3678ded42a3bc431ebef7dbd",
+    "f9ee4ed84c1d10c49aabb9b210b0fc44"
+  ],
+  "extraGuidDirs": [],
+  "requireFrozenDesign": true,
+  "traceMarker": "@trace",
+  "compileLogPath": "",
+  "ignore": [
+    {
+      "check": "scenes",
+      "path": "Assets/Settings/Scenes/*.unity",
+      "reason": "URP 2D 模板自带的场景示例（scenetemplate 依赖它），不是游戏场景，不应进构建列表"
+    },
+    {
+      "check": "projectVersion",
+      "path": "ProjectSettings/ProjectVersion.txt",
+      "reason": "Unity 中国版编辑器版本号带 f3c1 后缀（2022.3.62f3c1），格式合法，非残缺版本号"
+    }
+  ]
+}

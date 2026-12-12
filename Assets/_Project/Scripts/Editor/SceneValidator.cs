@@ -1133,6 +1133,72 @@ namespace Wuxia.EditorTools
             {
                 passes.Add("阵师阵内 6 点每秒");
             }
+
+            // 站桩敌人（移速 0）必须有入场与画面内站位，否则会永远留在屏幕外空放远程攻击。
+            // 屏幕半宽 = 正交 Size 5.4 × 宽高比 16/9 ≈ 9.6，站位必须明显落在画面内。
+            EnemyData dart = AssetDatabase.LoadAssetAtPath<EnemyData>(dir + "/enemy_dart.asset");
+            bool entranceOk = true;
+
+            if (dart != null)
+            {
+                if (dart.MoveSpeed > 0.01f)
+                {
+                    errors.Add("镖师应为站桩（移速 0），实为 " + dart.MoveSpeed);
+                    entranceOk = false;
+                }
+
+                if (dart.StanceDistance <= 0.5f || dart.StanceDistance >= 8f)
+                {
+                    errors.Add("镖师站位应在画面内（0.5 < |x| < 8），实为 " + dart.StanceDistance);
+                    entranceOk = false;
+                }
+
+                if (dart.EntranceSpeed <= 0.5f)
+                {
+                    errors.Add("镖师入场速度必须大于 0（否则走不进画面），实为 " + dart.EntranceSpeed);
+                    entranceOk = false;
+                }
+            }
+
+            if (archer != null)
+            {
+                if (archer.StanceDistance <= 0.5f || archer.StanceDistance >= 8f)
+                {
+                    errors.Add("弓手站位应在画面内（0.5 < |x| < 8），实为 " + archer.StanceDistance);
+                    entranceOk = false;
+                }
+
+                if (archer.EntranceSpeed <= 0.5f)
+                {
+                    errors.Add("弓手入场速度必须大于 0，实为 " + archer.EntranceSpeed);
+                    entranceOk = false;
+                }
+            }
+
+            if (entranceOk && dart != null && archer != null)
+            {
+                passes.Add("站桩敌人（镖师 / 弓手）有入场速度，且站位在画面内（" + dart.StanceDistance
+                    + " / " + archer.StanceDistance + "）");
+            }
+
+            // 箭雨必须「落点提前锁定 + 从弓手抛出」：飞行时长与重力都为正，否则箭会变成
+            // 凭空出现在玩家头顶的必中伤害（玩家既看不到来源也躲不开）。
+            if (archer != null)
+            {
+                bool arcOk = archer.ArrowFlightTime >= 0.2f && archer.ArrowFlightTime <= 1.5f
+                    && archer.ArrowGravity >= 1f;
+
+                if (!arcOk)
+                {
+                    errors.Add("弓手箭雨参数不合理：飞行时长 " + archer.ArrowFlightTime
+                        + "（应在 0.2~1.5）、重力 " + archer.ArrowGravity + "（应 ≥ 1）");
+                }
+                else
+                {
+                    passes.Add("弓手箭雨为抛物线（飞行 " + archer.ArrowFlightTime.ToString("F2")
+                        + " s，重力 " + archer.ArrowGravity.ToString("F0") + "）");
+                }
+            }
         }
 
         private static void ValidateWaveSetup(List<string> errors, List<string> passes)
@@ -1230,6 +1296,39 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("敌人只打 Player 层");
+            }
+
+            // 敌人靠「脚底射线打 Ground 层」判断自己还站不站在平台上，
+            // 这条掩码错掉就会退化成悬空平移。
+            SerializedProperty groundLayerProperty = serialized.FindProperty("_groundLayer");
+            int groundLayerValue = groundLayerProperty != null ? groundLayerProperty.intValue : -1;
+            int expectedGround = LayerMask.NameToLayer("Ground");
+
+            if (expectedGround < 0)
+            {
+                errors.Add("Layer Ground 不存在，敌人无法判断脚下是否有地形");
+            }
+            else if (groundLayerValue != expectedGround)
+            {
+                errors.Add("波次控制器的地面层不对（期望 " + expectedGround + "，实为 " + groundLayerValue
+                    + "），敌人会失去脚底检测");
+            }
+            else
+            {
+                passes.Add("敌人脚底检测指向 Ground 层（" + expectedGround + "）");
+            }
+
+            SerializedProperty enemyLayerProperty = serialized.FindProperty("_enemyLayer");
+            int enemyLayerValue = enemyLayerProperty != null ? enemyLayerProperty.intValue : -1;
+            int expectedEnemy = LayerMask.NameToLayer("Enemy");
+
+            if (expectedEnemy >= 0 && enemyLayerValue == expectedEnemy)
+            {
+                passes.Add("敌人层为 Enemy（" + expectedEnemy + "），与地形的碰撞解算已开启");
+            }
+            else
+            {
+                errors.Add("波次控制器的敌人层不对（期望 " + expectedEnemy + "，实为 " + enemyLayerValue + "）");
             }
         }
     }

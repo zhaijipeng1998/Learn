@@ -16,7 +16,13 @@ namespace Wuxia.Waves
     /// </summary>
     public sealed class WaveController : MonoBehaviour
     {
-        private const float SPAWN_X = 13.5f;
+        // 出生点必须落在各自那层平台的水平范围内，否则怪一出生脚下就是空的，
+        // 只能靠「悬空平移」走进画面（玩家看到的就是不遵守物理的平移）。
+        // 地面平台 −12..12，中层平台 2..8 / −8..−2，上层平台 1..6 / −6..−1。
+        private const float GROUND_SPAWN_X = 11.5f;
+        private const float MID_SPAWN_X = 7f;
+        private const float UPPER_SPAWN_X = 5.5f;
+        private const float SPAWN_DROP_HEIGHT = 3f;
         private const float START_DELAY = 1.2f;
         private const float BETWEEN_WAVE_DELAY = 0.8f;
 
@@ -244,11 +250,32 @@ namespace Wuxia.Waves
 
             float surfaceY = LevelLayers.GetSurfaceY(data.Layer);
             int side = _spawnedCount % 2 == 0 ? -1 : 1;
-            float spawnX = side * SPAWN_X;
             float centerY = surfaceY + data.Size.y * 0.5f;
 
-            EnemyBase enemy = EnemyFactory.Create(data, new Vector3(spawnX, centerY, 0f), _player,
-                _resolver, _playerMask, _enemyLayer, surfaceY);
+            float spawnX;
+            float spawnY = centerY;
+
+            if (data.Layer == EnemyLayerKind.Mid)
+            {
+                // 中层：从平台上方向下落进来（平台只有中间一段，屏幕外的 ±13.5 不在平台上）
+                spawnX = side * MID_SPAWN_X;
+                spawnY = centerY + SPAWN_DROP_HEIGHT;
+            }
+            else if (data.Layer == EnemyLayerKind.Upper)
+            {
+                spawnX = side * UPPER_SPAWN_X;
+                spawnY = centerY + SPAWN_DROP_HEIGHT;
+            }
+            else
+            {
+                // 地面层与跨层敌人：从地面边缘外走进来
+                spawnX = side * GROUND_SPAWN_X;
+            }
+
+            LayerMask groundMask = _groundLayer >= 0 ? (1 << _groundLayer) : 0;
+
+            EnemyBase enemy = EnemyFactory.Create(data, new Vector3(spawnX, spawnY, 0f), _player,
+                _resolver, _playerMask, _enemyLayer, surfaceY, groundMask);
 
             if (enemy == null)
             {

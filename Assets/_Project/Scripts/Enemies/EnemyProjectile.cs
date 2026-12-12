@@ -21,6 +21,8 @@ namespace Wuxia.Enemies
         private DamageResolver _resolver;
         private string _sourceId;
         private bool _hasHit;
+        private float _gravity;
+        private bool _faceVelocity;
 
         public void Initialize(Vector2 velocity, int damage, float life, LayerMask playerMask, DamageResolver resolver, string sourceId, Color color, Vector2 size)
         {
@@ -43,6 +45,26 @@ namespace Wuxia.Enemies
             transform.localScale = new Vector3(size.x, size.y, 1f);
         }
 
+        /// <summary>
+        /// 抛物线模式：给定起点与落点、飞行时长，反解初速，让飞行物在重力下正好落到落点。
+        /// 弓手的「高抛箭雨」用这条路径，箭从弓手身上飞出而不是凭空出现在玩家头顶。
+        /// </summary>
+        public void InitializeArc(Vector2 start, Vector2 target, float flightTime, float gravity,
+            int damage, LayerMask playerMask, DamageResolver resolver, string sourceId, Color color, Vector2 size)
+        {
+            float time = Mathf.Max(0.05f, flightTime);
+            Vector2 delta = target - start;
+
+            // v0 = Δ/T − ½·g·T（竖直分量取向上为正）
+            Vector2 velocity = delta / time;
+            velocity.y += 0.5f * Mathf.Abs(gravity) * time;
+
+            Initialize(velocity, damage, time + 0.7f, playerMask, resolver, sourceId, color, size);
+            _gravity = Mathf.Abs(gravity);
+            _faceVelocity = true;
+            transform.position = new Vector3(start.x, start.y, 0f);
+        }
+
         private void Update()
         {
             float deltaTime = Time.deltaTime;
@@ -52,6 +74,18 @@ namespace Wuxia.Enemies
             {
                 Destroy(gameObject);
                 return;
+            }
+
+            if (_gravity > 0f)
+            {
+                _velocity.y -= _gravity * deltaTime;
+
+                if (_faceVelocity)
+                {
+                    // 箭头本体是竖长条，旋转到与飞行方向一致
+                    float angle = Mathf.Atan2(_velocity.y, _velocity.x) * Mathf.Rad2Deg - 90f;
+                    transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                }
             }
 
             transform.position += (Vector3)(_velocity * deltaTime);

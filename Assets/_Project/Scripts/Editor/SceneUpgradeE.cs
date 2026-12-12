@@ -111,7 +111,9 @@ namespace Wuxia.EditorTools
             // 镖师：中层 / 30 血 / 站桩 / 每 1.8 s 一镖 / 伤害 8
             result[2] = EnsureEnemy("enemy_dart", EnemyKind.Dart, "镖师", EnemyLayerKind.Mid,
                 maxHealth: 30, moveSpeed: 0f, size: new Vector2(0.75f, 1.5f), color: new Color32(0x4A, 0x4A, 0x48, 0xFF),
-                projectileInterval: 1.8f, projectileSpeed: 12f, projectileDamage: 8);
+                // 飞镖速度按用户要求改为原值的 2/3：12 → 8（寿命 2.5 s，射程 20 unit）
+                projectileInterval: 1.8f, projectileSpeed: 8f, projectileDamage: 8,
+                entranceSpeed: 6f, stanceDistance: 5f);
 
             // 剑侍：全层 / 35 血 / 4.0 速 / 伤害 10 / 唯一跨层
             result[3] = EnsureEnemy("enemy_swordsman", EnemyKind.Swordsman, "剑侍", EnemyLayerKind.All,
@@ -122,7 +124,9 @@ namespace Wuxia.EditorTools
             // 弓手：上层 / 25 血 / 站桩 / 预警 0.8 s / 箭雨伤害 10
             result[4] = EnsureEnemy("enemy_archer", EnemyKind.Archer, "弓手", EnemyLayerKind.Upper,
                 maxHealth: 25, moveSpeed: 0f, size: new Vector2(0.7f, 1.4f), color: new Color32(0x4A, 0x4A, 0x48, 0xFF),
-                projectileInterval: 2.4f, projectileDamage: 10, telegraph: 0.8f);
+                projectileInterval: 2.4f, projectileDamage: 10, telegraph: 0.8f,
+                entranceSpeed: 6f, stanceDistance: 3.5f,
+                arrowFlightTime: 0.7f, arrowGravity: 30f);
 
             // 阵师：地面 / 70 血 / 2.0 速 / 阵内 6 点每秒
             result[5] = EnsureEnemy("enemy_array_master", EnemyKind.ArrayMaster, "阵师", EnemyLayerKind.Ground,
@@ -138,7 +142,9 @@ namespace Wuxia.EditorTools
             Vector2 attackBox = default(Vector2), float attackCooldown = 0.8f,
             float projectileInterval = 0f, float projectileSpeed = 0f, int projectileDamage = 0, float telegraph = 0f,
             float shieldReduction = 0f, float zoneDps = 0f, float zoneRadius = 1.6f,
-            float zoneDuration = 4f, float zoneInterval = 3f)
+            float zoneDuration = 4f, float zoneInterval = 3f,
+            float entranceSpeed = 6f, float stanceDistance = 5f,
+            float arrowFlightTime = 0.7f, float arrowGravity = 30f)
         {
             string path = ENEMY_DIR + "/" + fileName + ".asset";
             EnemyData data = AssetDatabase.LoadAssetAtPath<EnemyData>(path);
@@ -176,6 +182,10 @@ namespace Wuxia.EditorTools
             SetFloat(serialized, "_zoneRadius", zoneRadius);
             SetFloat(serialized, "_zoneDuration", zoneDuration);
             SetFloat(serialized, "_zoneInterval", zoneInterval);
+            SetFloat(serialized, "_entranceSpeed", entranceSpeed);
+            SetFloat(serialized, "_stanceDistance", stanceDistance);
+            SetFloat(serialized, "_arrowFlightTime", arrowFlightTime);
+            SetFloat(serialized, "_arrowGravity", arrowGravity);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(data);
             return data;
@@ -186,14 +196,25 @@ namespace Wuxia.EditorTools
             EnemyData saber = LoadEnemy("enemy_saber");
             EnemyData shield = LoadEnemy("enemy_shield");
             EnemyData archer = LoadEnemy("enemy_archer");
-            if (saber == null || shield == null || archer == null)
+            EnemyData dart = LoadEnemy("enemy_dart");
+            if (saber == null || shield == null || archer == null || dart == null)
             {
                 return false;
             }
 
+            // 站位/入场也算「已升级」：老资产没有这两个字段时读到的默认值会让弓手站错平台，
+            // 这里把它纳入一致性判定，强制再跑一遍把数值写对。
+            bool stanceOk = Mathf.Abs(dart.StanceDistance - 5f) < 0.01f
+                && Mathf.Abs(archer.StanceDistance - 3.5f) < 0.01f
+                && dart.EntranceSpeed > 0.5f && archer.EntranceSpeed > 0.5f
+                && Mathf.Abs(archer.ArrowFlightTime - 0.7f) < 0.01f
+                && archer.ArrowGravity > 1f
+                && Mathf.Abs(dart.ProjectileSpeed - 12f) > 0.01f;
+
             return saber.MaxHealth == 40 && Mathf.Abs(saber.MoveSpeed - 3.5f) < 0.01f
                 && shield.MaxHealth == 90 && Mathf.Abs(shield.ShieldFrontReduction - 0.7f) < 0.01f
-                && archer.MaxHealth == 25 && Mathf.Abs(archer.TelegraphTime - 0.8f) < 0.01f;
+                && archer.MaxHealth == 25 && Mathf.Abs(archer.TelegraphTime - 0.8f) < 0.01f
+                && stanceOk;
         }
 
         // ---------------- 波次与关卡 ----------------

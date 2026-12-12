@@ -11,8 +11,10 @@ namespace Wuxia.Enemies
     /// </summary>
     public static class EnemyFactory
     {
+        private static bool _collisionsConfigured;
+
         public static EnemyBase Create(EnemyData data, Vector3 position, Transform target,
-            DamageResolver resolver, LayerMask playerMask, int enemyLayer, float surfaceY)
+            DamageResolver resolver, LayerMask playerMask, int enemyLayer, float surfaceY, LayerMask groundMask)
         {
             if (data == null)
             {
@@ -25,6 +27,7 @@ namespace Wuxia.Enemies
             if (enemyLayer >= 0)
             {
                 enemyGo.layer = enemyLayer;
+                ConfigureCollisions(enemyLayer);
             }
 
             SpriteRenderer renderer = enemyGo.AddComponent<SpriteRenderer>();
@@ -34,8 +37,9 @@ namespace Wuxia.Enemies
 
             BoxCollider2D collider = enemyGo.AddComponent<BoxCollider2D>();
             collider.size = Vector2.one;
-            // 触发器：敌人之间、敌人与玩家之间不产生物理推挤，伤害靠 OverlapBox 判定
-            collider.isTrigger = true;
+            // 实体碰撞体：要让重力与平台真正解算（触发器不参与物理，会悬空平移）。
+            // 与其它敌人、玩家的碰撞解算在 ConfigureCollisions 里关掉，避免互相推挤/堵路。
+            collider.isTrigger = false;
 
             Rigidbody2D body = enemyGo.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Dynamic;
@@ -58,8 +62,30 @@ namespace Wuxia.Enemies
                 return null;
             }
 
-            ai.Setup(data, target, resolver, playerMask, surfaceY);
+            ai.Setup(data, target, resolver, playerMask, surfaceY, groundMask);
             return ai;
+        }
+
+        /// <summary>
+        /// 只让敌人与地形产生物理碰撞。敌人之间、敌人与玩家之间关掉解算，
+        /// 否则实体碰撞体互相顶推会把玩家堵死、也会让怪叠在一起抖。
+        /// 伤害判定走 OverlapBox，不受这条影响。
+        /// </summary>
+        private static void ConfigureCollisions(int enemyLayer)
+        {
+            if (_collisionsConfigured || enemyLayer < 0)
+            {
+                return;
+            }
+
+            _collisionsConfigured = true;
+            Physics2D.IgnoreLayerCollision(enemyLayer, enemyLayer, true);
+
+            int playerLayer = LayerMask.NameToLayer("Player");
+            if (playerLayer >= 0)
+            {
+                Physics2D.IgnoreLayerCollision(enemyLayer, playerLayer, true);
+            }
         }
 
         private static EnemyBase AddBehaviour(GameObject enemyGo, EnemyKind kind)

@@ -34,6 +34,10 @@ namespace Wuxia.Enemies
         [SerializeField] private float _projectileSpeed = 12f;
         [SerializeField] private int _projectileDamage = 8;
         [SerializeField] private float _telegraphTime = 0f;
+        // 弓手箭雨：从弓手身上抛到落点所需的飞行时长与下坠加速度。
+        // 时长越短越陡、越像“砸下来”；越长弧线越明显。
+        [SerializeField] private float _arrowFlightTime = 0.7f;
+        [SerializeField] private float _arrowGravity = 30f;
 
         [Header("盾牌")]
         [SerializeField] private float _shieldFrontReduction = 0f;
@@ -47,6 +51,12 @@ namespace Wuxia.Enemies
         [Header("AI")]
         [SerializeField] private float _detectRange = 12f;
         [SerializeField] private float _jumpCooldown = 2.2f;
+
+        [Header("入场")]
+        // 站桩类敌人（移速 0）无法靠自己走进画面，必须用这段独立入场速度走到站位；
+        // 站位距离取所在层平台的中心，保证进场后脚下有台面。
+        [SerializeField] private float _entranceSpeed = 6f;
+        [SerializeField] private float _stanceDistance = 5f;
 
         public EnemyKind Kind { get { return _kind; } }
         public string DisplayName { get { return _displayName; } }
@@ -65,6 +75,8 @@ namespace Wuxia.Enemies
         public float ProjectileSpeed { get { return _projectileSpeed; } }
         public int ProjectileDamage { get { return _projectileDamage; } }
         public float TelegraphTime { get { return _telegraphTime; } }
+        public float ArrowFlightTime { get { return _arrowFlightTime; } }
+        public float ArrowGravity { get { return _arrowGravity; } }
         public float ShieldFrontReduction { get { return _shieldFrontReduction; } }
         public float ZoneDps { get { return _zoneDps; } }
         public float ZoneRadius { get { return _zoneRadius; } }
@@ -72,6 +84,8 @@ namespace Wuxia.Enemies
         public float ZoneInterval { get { return _zoneInterval; } }
         public float DetectRange { get { return _detectRange; } }
         public float JumpCooldown { get { return _jumpCooldown; } }
+        public float EntranceSpeed { get { return _entranceSpeed; } }
+        public float StanceDistance { get { return _stanceDistance; } }
 
         private void OnValidate()
         {
@@ -88,11 +102,15 @@ namespace Wuxia.Enemies
             _attackCooldown = Mathf.Max(0f, _attackCooldown);
             _projectileInterval = Mathf.Max(0.2f, _projectileInterval);
             _projectileSpeed = Mathf.Max(1f, _projectileSpeed);
+            _arrowFlightTime = Mathf.Max(0.1f, _arrowFlightTime);
+            _arrowGravity = Mathf.Max(1f, _arrowGravity);
             _shieldFrontReduction = Mathf.Clamp(_shieldFrontReduction, 0f, 0.9f);
             _zoneRadius = Mathf.Max(0.3f, _zoneRadius);
             _zoneDuration = Mathf.Max(0.2f, _zoneDuration);
             _zoneInterval = Mathf.Max(0.5f, _zoneInterval);
             _detectRange = Mathf.Max(1f, _detectRange);
+            _entranceSpeed = Mathf.Max(0.1f, _entranceSpeed);
+            _stanceDistance = Mathf.Max(0f, _stanceDistance);
         }
     }
 }

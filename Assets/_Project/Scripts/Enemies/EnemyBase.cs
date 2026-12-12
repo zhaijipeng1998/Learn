@@ -15,6 +15,12 @@ namespace Wuxia.Enemies
     {
         protected const float GRAVITY = 45f;
         protected const float LAND_SNAP_EPSILON = 0.06f;
+        /// <summary>脚底向下探地的射线长度，用来判断「现在脚下还有没有地形」。</summary>
+        private const float GROUND_PROBE = 0.18f;
+        /// <summary>入场走到位的判定半径，进入这个范围就停步（不再做位置瞬移）。</summary>
+        private const float ENTRANCE_STOP_DISTANCE = 0.06f;
+        /// <summary>掉到这个高度以下视为被击出场地。兜底：否则它会永远下落，本波永不结束。</summary>
+        private const float VOID_Y = -9f;
 
         [SerializeField] protected EnemyData _data;
         [SerializeField] protected Rigidbody2D _body;
@@ -23,6 +29,7 @@ namespace Wuxia.Enemies
         [SerializeField] protected SpriteRenderer _renderer;
         [SerializeField] protected DamageResolver _resolver;
         [SerializeField] protected LayerMask _playerMask;
+        protected LayerMask _groundMask;
 
         protected Transform _target;
         protected float _surfaceY;
@@ -33,16 +40,25 @@ namespace Wuxia.Enemies
 
         private float _hurtTimer;
         private bool _eventsHooked;
+        // 站桩敌人（移速 0）的入场：刷新点在屏幕外，必须用独立入场速度走到画面内站位，
+        // 否则它会一直留在画面外「空放」远程攻击，玩家只看到飞来的东西却看不见敌人。
+        private bool _needsEntrance;
+        private float _entranceTargetX;
 
         public EnemyData Data { get { return _data; } }
         public bool IsDead { get { return _isDead; } }
         public Health Health { get { return _health; } }
 
+        /// <summary>最近一次落地时记录的地形顶面高度。</summary>
+        public float SurfaceY { get { return _surfaceY; } }
+        public bool IsAirborne { get { return _isAirborne; } }
+
         /// <summary>死亡时通知（波次控制器用来数人头）。</summary>
         public event Action<EnemyBase> OnDied;
 
         /// <summary>由 EnemyFactory 在创建时调用，注入数据与目标。</summary>
-        public virtual void Setup(EnemyData data, Transform target, DamageResolver resolver, LayerMask playerMask, float surfaceY)
+        public virtual void Setup(EnemyData data, Transform target, DamageResolver resolver,
+            LayerMask playerMask, float surfaceY, LayerMask groundMask)
         {
             // 运行时创建时没有 Inspector 接线，这里补齐自身组件引用
             if (_body == null)
@@ -69,10 +85,12 @@ namespace Wuxia.Enemies
             _target = target;
             _resolver = resolver;
             _playerMask = playerMask;
+            _groundMask = groundMask;
             _surfaceY = surfaceY;
             _baseCenterY = surfaceY + data.Size.y * 0.5f;
 
-            transform.position = new Vector3(transform.position.x, _baseCenterY, 0f);
+            // 位置完全由生成方与物理决定：这里不再把 y 强行改成「标准台面高度」，
+            // 否则从平台上方向下落进来的入场会被瞬间拉平（就是玩家看到的平移）。
             transform.localScale = new Vector3(data.Size.x, data.Size.y, 1f);
 
             if (_renderer != null)
@@ -95,6 +113,58 @@ namespace Wuxia.Enemies
             {
                 _facing = _target.position.x >= transform.position.x ? 1 : -1;
             }
+
+            if (transform.position.y > _baseCenterY + LAND_SNAP_EPSILON)
+            {
+                _isAirborne = true;
+            }
+
+            PrepareEntrance(data);
+        }
+
+        /// <summary>移速为 0 的站桩类敌人：给一段走到画面内站位的横向入场。</summary>
+        private void PrepareEntrance(EnemyData data)
+        {
+            _needsEntrance = data.MoveSpeed <= 0.01f && data.StanceDistance > 0.01f;
+            if (!_needsEntrance)
+            {
+                return;
+            }
+
+            float side = transform.position.x >= 0f ? 1f : -1f;
+            _entranceTargetX = side * data.StanceDistance;
+            // 不在这里重置 _isAirborne：中/上层敌人是从平台上方落下来的，
+            // 竖直状态必须交给脚下检测与重力，不能被入场逻辑清掉。
+        }
+
+        private void TickEntrance(float deltaTime)
+        {
+            // 空中（从平台上方落下来的入场）不横向走，等落地后再走位
+            if (_isAirborne)
+            {
+                return;
+            }
+
+            float dx = _entranceTargetX - transform.position.x;
+
+            if (Mathf.Abs(dx) <= ENTRANCE_STOP_DISTANCE)
+            {
+                StopHorizontal();
+                _needsEntrance = false;
+                FaceTarget();
+                return;
+            }
+
+            if (_body == null)
+            {
+                return;
+            }
+
+            // 用「剩余距离 ÷ 本帧时长」封顶，最后一帧自然减速到位，不做位置瞬移
+            float speed = Mathf.Min(_data.EntranceSpeed, Mathf.Abs(dx) / Mathf.Max(deltaTime, 0.0001f));
+            Vector2 velocity = _body.velocity;
+            velocity.x = Mathf.Sign(dx) * speed;
+            _body.velocity = velocity;
         }
 
         protected virtual void OnDestroy()
@@ -115,6 +185,12 @@ namespace Wuxia.Enemies
 
             float deltaTime = Time.deltaTime;
 
+            if (transform.position.y < VOID_Y)
+            {
+                HandleDied();
+                return;
+            }
+
             if (_hurtTimer > 0f)
             {
                 _hurtTimer -= deltaTime;
@@ -124,6 +200,12 @@ namespace Wuxia.Enemies
 
             if (_hurtTimer > 0f)
             {
+                return;
+            }
+
+            if (_needsEntrance)
+            {
+                TickEntrance(deltaTime);
                 return;
             }
 
@@ -203,41 +285,56 @@ namespace Wuxia.Enemies
 
         private void ApplyVertical(float deltaTime)
         {
-            if (_body == null)
+            if (_body == null || _data == null)
             {
                 return;
             }
 
             Vector2 velocity = _body.velocity;
-            float standCenterY = SurfaceToCenterY(_surfaceY);
+            bool hasGround = HasGroundBelow();
 
-            bool aboveSurface = transform.position.y > standCenterY + LAND_SNAP_EPSILON;
-            if (aboveSurface || velocity.y > 0.01f)
+            if (hasGround && velocity.y <= 0.01f)
             {
-                _isAirborne = true;
-                velocity.y -= GRAVITY * deltaTime;
-                _body.velocity = velocity;
-                return;
-            }
+                // 站在地形上：只把竖直速度归零，位置完全交给物理引擎的碰撞解算。
+                // 旧实现会把 y 直接瞬移到「最近一层台面」的高度，那正是怪物在平台之间
+                // 平移、以及走出平台边缘还悬空平走的根源。
+                if (_isAirborne)
+                {
+                    _isAirborne = false;
+                    _surfaceY = GroundTopY();
+                }
 
-            if (!_isAirborne)
-            {
                 velocity.y = 0f;
                 _body.velocity = velocity;
                 return;
             }
 
-            // 落地：把最近的一层台面认作新的基准（允许被击飞到别的层）
-            _isAirborne = false;
-            _surfaceY = FindNearestSurface(transform.position.y);
-            velocity.y = 0f;
+            // 脚下没地形（走出平台边缘 / 被击退到空中）→ 交给重力自由下落
+            _isAirborne = true;
+            velocity.y -= GRAVITY * deltaTime;
             _body.velocity = velocity;
-            transform.position = new Vector3(transform.position.x, SurfaceToCenterY(_surfaceY), 0f);
         }
 
-        private float SurfaceToCenterY(float surfaceY)
+        /// <summary>脚底正下方是否还有地形。没有就说明已经离开平台，该掉下去了。</summary>
+        private bool HasGroundBelow()
         {
-            return surfaceY + _data.Size.y * 0.5f;
+            if (_data == null)
+            {
+                return false;
+            }
+
+            float half = _data.Size.y * 0.5f;
+            Vector2 origin = new Vector2(transform.position.x, transform.position.y - half + 0.02f);
+            return Physics2D.Raycast(origin, Vector2.down, GROUND_PROBE, _groundMask).collider != null;
+        }
+
+        /// <summary>脚下地形的顶面高度（落地瞬间记录，供 AI 与调试读取）。</summary>
+        private float GroundTopY()
+        {
+            float half = _data.Size.y * 0.5f;
+            Vector2 origin = new Vector2(transform.position.x, transform.position.y - half + 0.02f);
+            RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, GROUND_PROBE, _groundMask);
+            return hit.collider != null ? hit.point.y : transform.position.y - half;
         }
 
         /// <summary>把任意高度映射到最近的台面（剑侍跨层追击用）。</summary>
@@ -292,7 +389,7 @@ namespace Wuxia.Enemies
             velocity.y = Mathf.Sqrt(2f * GRAVITY * rise) + 1.5f;
             _body.velocity = velocity;
             _isAirborne = true;
-            _surfaceY = targetSurfaceY;
+            // 不预设 _surfaceY：落到哪一层由物理与脚底射线决定，避免「空中就认定自己在目标层」
         }
 
         // ---------------- 攻击 ----------------

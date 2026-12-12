@@ -1,8 +1,10 @@
 using UnityEditor;
+using UnityEngine.InputSystem;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Wuxia.Enemies;
+using Wuxia.Input;
 using Wuxia.Waves;
 
 namespace Wuxia.EditorTools
@@ -18,6 +20,7 @@ namespace Wuxia.EditorTools
         private const string LEVEL_DIR = "Assets/_Project/Data/Configs/Waves";
         private const string ENEMY_DIR = "Assets/_Project/Data/Configs/Enemies";
         private const string SCENE_FILE = "Assets/_Project/Scenes/MainGame.unity";
+        private const string INPUT_PATH = "Assets/_Project/Data/Configs/game_input.inputactions";
 
         public static bool IsApplied()
         {
@@ -33,6 +36,30 @@ namespace Wuxia.EditorTools
             if (bamboo == null || sword == null)
             {
                 return false;
+            }
+
+            InputActionAsset input = AssetDatabase.LoadAssetAtPath<InputActionAsset>(INPUT_PATH);
+            if (input == null)
+            {
+                return false;
+            }
+
+            InputActionMap debugMap = input.FindActionMap(InputActionNames.DEBUG_MAP, false);
+            if (debugMap == null || debugMap.FindAction(InputActionNames.DEBUG_SKIP_BOSS, false) == null)
+            {
+                return false;
+            }
+
+            GameObject systems = GameObject.Find("Systems");
+            WaveController waves = systems != null ? systems.GetComponent<WaveController>() : null;
+            if (waves != null)
+            {
+                SerializedObject waveSerialized = new SerializedObject(waves);
+                SerializedProperty inputProperty = waveSerialized.FindProperty("_input");
+                if (inputProperty != null && inputProperty.objectReferenceValue == null)
+                {
+                    return false;
+                }
             }
 
             return bamboo.MaxHealth == 900 && sword.MaxHealth == 1200
@@ -73,6 +100,10 @@ namespace Wuxia.EditorTools
 
             changed |= AssignBoss("level_1", bamboo);
             changed |= AssignBoss("level_2", sword);
+
+            // 调试键 F4：直跳 BOSS
+            SceneUpgradeD.EnsureDebugAction(InputActionNames.DEBUG_SKIP_BOSS, "<Keyboard>/f4");
+            changed |= EnsureWaveInput();
 
             return changed;
         }
@@ -237,6 +268,41 @@ namespace Wuxia.EditorTools
             if (changed)
             {
                 EditorUtility.SetDirty(level);
+            }
+
+            return changed;
+        }
+
+        /// <summary>波次控制器的调试键读取依赖 InputReader（全局唯一读输入的地方）。</summary>
+        private static bool EnsureWaveInput()
+        {
+            GameObject systems = GameObject.Find("Systems");
+            if (systems == null)
+            {
+                return false;
+            }
+
+            WaveController waves = systems.GetComponent<WaveController>();
+            InputReader reader = systems.GetComponent<InputReader>();
+            if (waves == null || reader == null)
+            {
+                return false;
+            }
+
+            SerializedObject serialized = new SerializedObject(waves);
+            SerializedProperty property = serialized.FindProperty("_input");
+            if (property == null)
+            {
+                return false;
+            }
+
+            bool changed = property.objectReferenceValue != reader;
+            property.objectReferenceValue = reader;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            if (changed)
+            {
+                EditorUtility.SetDirty(waves);
             }
 
             return changed;

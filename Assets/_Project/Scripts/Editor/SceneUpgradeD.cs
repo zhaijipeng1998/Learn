@@ -108,7 +108,7 @@ namespace Wuxia.EditorTools
 
         // ---------------- 输入动作 ----------------
 
-        private static void EnsureDebugAction(string actionName, string binding)
+        internal static void EnsureDebugAction(string actionName, string binding)
         {
             InputActionAsset asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(INPUT_PATH);
             if (asset == null)

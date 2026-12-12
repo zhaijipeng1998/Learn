@@ -1443,6 +1443,32 @@ namespace Wuxia.EditorTools
             {
                 passes.Add("波次控制器已接 HUD（BOSS 血条可显示与隐藏）");
             }
+
+            // F4 直跳 BOSS：既要动作存在，也要波次控制器拿到 InputReader
+            InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(
+                "Assets/_Project/Data/Configs/game_input.inputactions");
+            InputActionMap debugMap = inputAsset != null
+                ? inputAsset.FindActionMap(InputActionNames.DEBUG_MAP, false)
+                : null;
+
+            if (debugMap == null || debugMap.FindAction(InputActionNames.DEBUG_SKIP_BOSS, false) == null)
+            {
+                errors.Add("Debug 映射缺少 SkipToBoss（F4 直跳 BOSS）");
+            }
+            else
+            {
+                passes.Add("Debug 映射含 SkipToBoss（F4 直跳 BOSS）");
+            }
+
+            SerializedProperty waveInputProperty = serialized.FindProperty("_input");
+            if (waveInputProperty == null || waveInputProperty.objectReferenceValue == null)
+            {
+                errors.Add("波次控制器没有接 InputReader，F4 直跳键无效");
+            }
+            else
+            {
+                passes.Add("波次控制器已接 InputReader（F4 直跳可用）");
+            }
         }
     }
 }

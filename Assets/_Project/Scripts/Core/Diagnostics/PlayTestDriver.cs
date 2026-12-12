@@ -378,8 +378,10 @@ namespace Wuxia.Core.Diagnostics
                 Check("清波后时间未停（timeScale=" + Time.timeScale.ToString("F2") + "）",
                     Mathf.Approximately(Time.timeScale, 1f));
 
-                bool bossStarted = waves.StartBossForTest();
-                Check("能开启 BOSS 战", bossStarted);
+                // 走 F4 直跳的同一条入口，顺便验证调试键的落地逻辑
+                waves.SkipToBoss();
+                bool bossStarted = waves.IsBossRunning;
+                Check("F4 直跳能开启 BOSS 战", bossStarted);
                 yield return null;
 
                 BossBase boss = waves.CurrentBoss;

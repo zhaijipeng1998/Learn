@@ -20,6 +20,8 @@ namespace Wuxia.Input
 
         public const string DEBUG_TOGGLE = "TogglePanel";
         public const string DEBUG_TRIGGER_UPGRADE = "TriggerUpgrade";
+        // 调试：跳过当前关剩余波次，直接开 BOSS 战
+        public const string DEBUG_SKIP_BOSS = "SkipToBoss";
 
         /// <summary>Gameplay 映射下应有的 8 个动作，供工程自检与编辑器构建校验。</summary>
         public static readonly string[] GAMEPLAY_ACTIONS =

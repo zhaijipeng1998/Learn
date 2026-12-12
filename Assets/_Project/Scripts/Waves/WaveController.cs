@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wuxia.Combat;
 using Wuxia.Enemies;
+using Wuxia.Input;
 using Wuxia.Player;
 using Wuxia.Skills;
 using Wuxia.UI;
@@ -35,6 +36,8 @@ namespace Wuxia.Waves
         [SerializeField] private DamageResolver _resolver;
         [SerializeField] private HudController _hud;
         [SerializeField] private UpgradeController _upgradeController;
+        // 调试键 F4：直跳 BOSS。全局仍然只有 InputReader 读输入，这里只是订阅它的标志。
+        [SerializeField] private InputReader _input;
 
         [Header("层与掩码")]
         [SerializeField] private LayerMask _playerMask;
@@ -78,6 +81,8 @@ namespace Wuxia.Waves
 
         private void Update()
         {
+            HandleDebugInput();
+
             if (_levels == null || _levels.Length == 0)
             {
                 return;
@@ -260,6 +265,54 @@ namespace Wuxia.Waves
             }
 
             _delayTimer = BETWEEN_WAVE_DELAY;
+        }
+
+        private void HandleDebugInput()
+        {
+            if (_input == null || !_input.IsDebugBossPressed)
+            {
+                return;
+            }
+
+            SkipToBoss();
+        }
+
+        /// <summary>调试键 F4：跳过当前关剩余波次，直接开本关 BOSS 战。</summary>
+        public void SkipToBoss()
+        {
+            if (_bossRunning)
+            {
+                return;
+            }
+
+            LevelData level = GetLevel(_levelIndex);
+            if (level == null || !level.HasBoss)
+            {
+                Debug.LogWarning("[Wave] 当前关没有 BOSS，F4 直跳无效。");
+                return;
+            }
+
+            // 三选一面板开着会把 Time.timeScale 压成 0，BOSS 的阶段无敌会永不过期
+            if (_upgradeController != null && _upgradeController.IsChoosing)
+            {
+                _upgradeController.ForceClose();
+            }
+
+            // 清场：避免残留小怪和 BOSS 同时压场
+            for (int i = _alive.Count - 1; i >= 0; i--)
+            {
+                if (_alive[i] != null)
+                {
+                    _alive[i].Health.TryApplyDamage(9999, 0f);
+                }
+            }
+
+            _alive.Clear();
+            _queue.Clear();
+            _isRunning = false;
+
+            StartBoss(level);
+            Debug.Log("[Wave] F4 直跳 BOSS：" + level.DisplayName);
         }
 
         /// <summary>调试/测试用：立刻开当前关的 BOSS 战。</summary>

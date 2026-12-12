@@ -987,6 +987,7 @@ MonoBehaviour:
   _resolver: {fileID: 440641235}
   _hud: {fileID: 777568958}
   _upgradeController: {fileID: 440641238}
+  _input: {fileID: 440641233}
   _playerMask:
     serializedVersion: 2
     m_Bits: 512

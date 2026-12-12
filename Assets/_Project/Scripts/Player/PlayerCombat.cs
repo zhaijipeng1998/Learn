@@ -34,6 +34,8 @@ namespace Wuxia.Player
             ComboWindow = 4
         }
 
+        private IHitModifier _hitModifier;
+
         private AttackPhase _phase = AttackPhase.Idle;
         private AttackData _current;
         private float _phaseTimer;
@@ -61,6 +63,11 @@ namespace Wuxia.Player
 
         /// <summary>命中事件转发，供特效 / 音效 / 统计订阅。</summary>
         public event Action<DamageInfo> OnHitLanded;
+
+        private void Awake()
+        {
+            _hitModifier = GetComponent<IHitModifier>();
+        }
 
         private void OnEnable()
         {
@@ -210,8 +217,23 @@ namespace Wuxia.Player
 
             if (_hitbox != null)
             {
+                _hitbox.DamageMultiplier = ComputeDamageMultiplier(data);
                 _hitbox.BeginAttack(data, _facing);
             }
+        }
+
+        /// <summary>暴击（疾风）在起手时结算一次；空中攻击吃「轻身」加成。</summary>
+        private float ComputeDamageMultiplier(AttackData data)
+        {
+            float multiplier = 1f;
+            if (_hitModifier == null)
+            {
+                return multiplier;
+            }
+
+            multiplier *= _hitModifier.ConsumeCritMultiplier();
+            multiplier *= 1f + _hitModifier.GetDamageBonus(data != null && data.IsAirAttack);
+            return multiplier;
         }
 
         private void EnterActive()
@@ -323,7 +345,13 @@ namespace Wuxia.Player
         {
             if (_innerPower != null && _current != null)
             {
-                _innerPower.Gain(_current.InnerPowerGain);
+                float gain = _current.InnerPowerGain;
+                if (_hitModifier != null)
+                {
+                    gain += _hitModifier.GetInnerGainBonus(_completedSegments);
+                }
+
+                _innerPower.Gain(gain);
             }
 
             if (_logCombatEvents)

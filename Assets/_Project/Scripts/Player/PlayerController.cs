@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Wuxia.Input;
+using Wuxia.Skills;
 
 namespace Wuxia.Player
 {
@@ -21,6 +22,9 @@ namespace Wuxia.Player
         [SerializeField] private PlayerDropThrough _dropThrough;
         [SerializeField] private PlayerCombat _combat;
         [SerializeField] private PlayerInnerPower _innerPower;
+        // 说明：技能释放器与被动运行时放在 Skills 目录；同程序集内允许引用，
+        // 后续若要严格分层可抽 IPlayerAbility 接口，本轮先保持简单
+        [SerializeField] private PlayerSkillCaster _skillCaster;
         [SerializeField] private PlayerState _initialState = PlayerState.Idle;
 
         private PlayerStats _stats;
@@ -34,6 +38,7 @@ namespace Wuxia.Player
         public PlayerJump Jump { get { return _jump; } }
         public PlayerDash Dash { get { return _dash; } }
         public PlayerCombat Combat { get { return _combat; } }
+        public PlayerSkillCaster SkillCaster { get { return _skillCaster; } }
         public PlayerInnerPower InnerPower { get { return _innerPower; } }
 
         /// <summary>朝向：1 右 / -1 左。无输入时保持上一次朝向。</summary>
@@ -41,6 +46,9 @@ namespace Wuxia.Player
 
         /// <summary>状态变化通知：(旧状态, 新状态)。表现层只订阅，不回写状态。</summary>
         public event Action<PlayerState, PlayerState> OnStateChanged;
+
+        /// <summary>冲刺起手（供「疾风」这类被动订阅），避免被动系统反向依赖角色控制器。</summary>
+        public event Action OnDashStarted;
 
         private void Awake()
         {
@@ -81,6 +89,11 @@ namespace Wuxia.Player
             if (_innerPower == null)
             {
                 _innerPower = GetComponent<PlayerInnerPower>();
+            }
+
+            if (_skillCaster == null)
+            {
+                _skillCaster = GetComponent<PlayerSkillCaster>();
             }
 
             Rigidbody2D body = GetComponent<Rigidbody2D>();
@@ -173,6 +186,16 @@ namespace Wuxia.Player
                     _combat.CancelAttack();
                 }
 
+                if (_skillCaster != null)
+                {
+                    _skillCaster.CancelCast();
+                }
+
+                if (OnDashStarted != null)
+                {
+                    OnDashStarted();
+                }
+
                 if (_jump != null)
                 {
                     _jump.Interrupt();
@@ -186,6 +209,22 @@ namespace Wuxia.Player
             if (isDropPressed && _dropThrough != null)
             {
                 _dropThrough.TryDropThrough();
+            }
+
+            // 技能释放：释放中则锁住常规移动，只让技能推进（重力仍生效，避免悬空）
+            if (_skillCaster != null)
+            {
+                _skillCaster.Tick(deltaTime, _facing);
+                if (_skillCaster.IsCasting)
+                {
+                    TryChangeState(PlayerState.Cast);
+                    if (_motor != null)
+                    {
+                        _motor.TickGravity(deltaTime);
+                    }
+
+                    return;
+                }
             }
 
             bool isGrounded = _motor != null && _motor.IsGrounded;
@@ -261,6 +300,22 @@ namespace Wuxia.Player
             if (_state == PlayerState.Dead || _state == PlayerState.Hurt || _state == PlayerState.Dash)
             {
                 return;
+            }
+
+            // 技能释放：释放中则锁住常规移动，只让技能推进（重力仍生效，避免悬空）
+            if (_skillCaster != null)
+            {
+                _skillCaster.Tick(deltaTime, _facing);
+                if (_skillCaster.IsCasting)
+                {
+                    TryChangeState(PlayerState.Cast);
+                    if (_motor != null)
+                    {
+                        _motor.TickGravity(deltaTime);
+                    }
+
+                    return;
+                }
             }
 
             bool isGrounded = _motor != null && _motor.IsGrounded;

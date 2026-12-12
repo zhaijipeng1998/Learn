@@ -315,6 +315,9 @@ namespace Wuxia.EditorTools
             // C 轮能力（战斗 / 内力 / 木桩 / 结算链）同理
             SceneUpgradeC.Apply(scene);
 
+            // D 轮能力（技能 / 被动 / 升级池 / HUD）
+            SceneUpgradeD.Apply(scene);
+
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, SCENE_PATH);
             if (!saved)

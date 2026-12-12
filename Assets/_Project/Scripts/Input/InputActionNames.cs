@@ -19,6 +19,7 @@ namespace Wuxia.Input
         public const string UP = "Up";
 
         public const string DEBUG_TOGGLE = "TogglePanel";
+        public const string DEBUG_TRIGGER_UPGRADE = "TriggerUpgrade";
 
         /// <summary>Gameplay 映射下应有的 8 个动作，供工程自检与编辑器构建校验。</summary>
         public static readonly string[] GAMEPLAY_ACTIONS =

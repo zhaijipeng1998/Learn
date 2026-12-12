@@ -9,6 +9,8 @@ using Wuxia.Core.Presentation;
 using Wuxia.Enemies;
 using Wuxia.Input;
 using Wuxia.Player;
+using Wuxia.Skills;
+using Wuxia.UI;
 
 namespace Wuxia.EditorTools
 {
@@ -62,6 +64,8 @@ namespace Wuxia.EditorTools
             ValidateCombatWiring(errors, passes);
             ValidateDamageChain(errors, passes);
             ValidateTrainingDummy(errors, passes);
+            ValidateSkillAssets(errors, passes);
+            ValidateSkillWiring(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -881,6 +885,185 @@ namespace Wuxia.EditorTools
                 {
                     passes.Add("调试面板已注册木桩分区（可看血量 / 受击次数 / 复活）");
                 }
+            }
+        }
+
+        // ---------------- D 轮：技能与升级 ----------------
+
+        private static void ValidateSkillAssets(List<string> errors, List<string> passes)
+        {
+            string dir = "Assets/_Project/Data/Configs/Skills";
+
+            string[] activeFiles = { "active_sword_thrust", "active_sword_wave", "active_blink_step", "active_whirl_slash", "active_breath", "active_falling_blade" };
+            float[] activeCosts = { 20f, 25f, 15f, 30f, 0f, 20f };
+            int[] activeDamages = { 18, 20, 10, 12, 0, 25 };
+
+            int activeFound = 0;
+            for (int i = 0; i < activeFiles.Length; i++)
+            {
+                ActiveSkillData data = AssetDatabase.LoadAssetAtPath<ActiveSkillData>(dir + "/" + activeFiles[i] + ".asset");
+                if (data == null)
+                {
+                    errors.Add("缺少主动技能资产 " + activeFiles[i]);
+                    continue;
+                }
+
+                if (Mathf.Abs(data.InnerPowerCost - activeCosts[i]) > EPS || data.Damage != activeDamages[i])
+                {
+                    errors.Add(activeFiles[i] + " 数值与 Game.md 不一致：消耗 " + data.InnerPowerCost
+                        + "（应 " + activeCosts[i] + "）、伤害 " + data.Damage + "（应 " + activeDamages[i] + "）");
+                    continue;
+                }
+
+                if (data.BranchCount != 2)
+                {
+                    errors.Add(activeFiles[i] + " 的进阶分支应为 2 条，实为 " + data.BranchCount);
+                    continue;
+                }
+
+                activeFound++;
+            }
+
+            if (activeFound == activeFiles.Length)
+            {
+                passes.Add("6 个主动技能资产：消耗/伤害/双分支与 Game.md 一致");
+                passes.Add("主动进阶共 12 条（6 技能 × 2 分支）");
+            }
+
+            string[] passiveFiles = { "passive_inner_circulation", "passive_iron_shirt", "passive_gale_step", "passive_retaliate", "passive_handy", "passive_light_body" };
+            int passiveFound = 0;
+            for (int i = 0; i < passiveFiles.Length; i++)
+            {
+                PassiveSkillData data = AssetDatabase.LoadAssetAtPath<PassiveSkillData>(dir + "/" + passiveFiles[i] + ".asset");
+                if (data == null)
+                {
+                    errors.Add("缺少被动技能资产 " + passiveFiles[i]);
+                    continue;
+                }
+
+                if (data.MaxLevel != 1)
+                {
+                    errors.Add(passiveFiles[i] + " 等级上限应为 1（被动 1 阶）");
+                    continue;
+                }
+
+                passiveFound++;
+            }
+
+            if (passiveFound == passiveFiles.Length)
+            {
+                passes.Add("6 个被动技能资产齐全，均只有 1 阶进阶");
+            }
+
+            InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(INPUT_PATH);
+            if (inputAsset != null)
+            {
+                InputActionMap debugMap = inputAsset.FindActionMap(InputActionNames.DEBUG_MAP, false);
+                if (debugMap != null && debugMap.FindAction(InputActionNames.DEBUG_TRIGGER_UPGRADE, false) == null)
+                {
+                    errors.Add("Debug 映射缺少 TriggerUpgrade（F2 弹升级）");
+                }
+                else if (debugMap != null)
+                {
+                    passes.Add("Debug 映射含 TriggerUpgrade（F2）");
+                }
+            }
+        }
+
+        private static void ValidateSkillWiring(List<string> errors, List<string> passes)
+        {
+            GameObject player = GameObject.Find("Player");
+            GameObject systems = GameObject.Find("Systems");
+            if (player == null || systems == null)
+            {
+                errors.Add("缺少 Player 或 Systems");
+                return;
+            }
+
+            PlayerSkillSlots slots = player.GetComponent<PlayerSkillSlots>();
+            PlayerSkillCaster caster = player.GetComponent<PlayerSkillCaster>();
+            PlayerPassiveRuntime passives = player.GetComponent<PlayerPassiveRuntime>();
+            HudController hud = player.GetComponent<HudController>();
+            if (slots == null || caster == null || passives == null || hud == null)
+            {
+                errors.Add("玩家技能组件不全: Slots=" + (slots != null) + " Caster=" + (caster != null)
+                    + " Passives=" + (passives != null) + " Hud=" + (hud != null));
+                return;
+            }
+
+            passes.Add("玩家已具备技能槽 / 释放器 / 被动运行时 / HUD");
+
+            PlayerController controller = player.GetComponent<PlayerController>();
+            if (controller != null)
+            {
+                SerializedObject controllerSerialized = new SerializedObject(controller);
+                if (controllerSerialized.FindProperty("_skillCaster").objectReferenceValue == null)
+                {
+                    errors.Add("PlayerController 未接技能释放器，I/O 不会生效");
+                }
+                else
+                {
+                    passes.Add("PlayerController 已接技能释放器");
+                }
+            }
+
+            SerializedObject casterSerialized = new SerializedObject(caster);
+            string[] casterFields = { "_input", "_slots", "_innerPower", "_passives", "_hitbox", "_resolver" };
+            bool casterOk = true;
+            for (int i = 0; i < casterFields.Length; i++)
+            {
+                if (casterSerialized.FindProperty(casterFields[i]).objectReferenceValue == null)
+                {
+                    casterOk = false;
+                    errors.Add("PlayerSkillCaster 缺引用: " + casterFields[i]);
+                }
+            }
+
+            if (casterOk)
+            {
+                passes.Add("技能释放器的输入/槽位/内力/被动/判定/结算全部接好");
+            }
+
+            SkillCatalog catalog = systems.GetComponent<SkillCatalog>();
+            UpgradePool pool = systems.GetComponent<UpgradePool>();
+            UpgradeController upgradeController = systems.GetComponent<UpgradeController>();
+            UpgradePanel panel = systems.GetComponent<UpgradePanel>();
+            if (catalog == null || pool == null || upgradeController == null || panel == null)
+            {
+                errors.Add("升级链不全: Catalog=" + (catalog != null) + " Pool=" + (pool != null)
+                    + " Controller=" + (upgradeController != null) + " Panel=" + (panel != null));
+                return;
+            }
+
+            if (catalog.ActiveCount != 6 || catalog.PassiveCount != 6)
+            {
+                errors.Add("技能总表应挂 6 主动 + 6 被动，实为 " + catalog.ActiveCount + " + " + catalog.PassiveCount);
+            }
+            else
+            {
+                passes.Add("技能总表挂了 6 主动 + 6 被动");
+            }
+
+            SerializedObject poolSerialized = new SerializedObject(pool);
+            if (poolSerialized.FindProperty("_catalog").objectReferenceValue == null
+                || poolSerialized.FindProperty("_slots").objectReferenceValue == null)
+            {
+                errors.Add("升级池未接技能总表或槽位");
+            }
+            else
+            {
+                passes.Add("升级池已接技能总表与槽位");
+            }
+
+            SerializedObject upgradeSerialized = new SerializedObject(upgradeController);
+            if (upgradeSerialized.FindProperty("_input").objectReferenceValue == null
+                || upgradeSerialized.FindProperty("_panel").objectReferenceValue == null)
+            {
+                errors.Add("升级中枢未接输入或面板");
+            }
+            else
+            {
+                passes.Add("升级中枢已接输入（F2）与三选一面板");
             }
         }
     }

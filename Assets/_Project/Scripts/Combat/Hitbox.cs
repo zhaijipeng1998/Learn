@@ -26,6 +26,9 @@ namespace Wuxia.Combat
         private int _hitCount;
         private bool _loggedWindow;
 
+        /// <summary>本次攻击的伤害倍率（暴击、空中加成），由攻击方在起手时设置。</summary>
+        public float DamageMultiplier = 1f;
+
         public bool IsActive { get { return _isActive; } }
         public int HitCount { get { return _hitCount; } }
 
@@ -136,7 +139,7 @@ namespace Wuxia.Combat
         private DamageInfo BuildInfo(DamageReceiver target)
         {
             DamageInfo info = new DamageInfo();
-            info.Amount = _data.Damage;
+            info.Amount = Mathf.Max(1, Mathf.RoundToInt(_data.Damage * Mathf.Max(0.01f, DamageMultiplier)));
             info.KnockbackVelocity = _data.KnockbackVelocity;
             info.LaunchTime = _data.LaunchTime;
             info.HitStop = _data.HitStop;

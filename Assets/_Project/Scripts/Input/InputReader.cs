@@ -26,6 +26,7 @@ namespace Wuxia.Input
         private InputAction _skill2Action;
         private InputAction _upAction;
         private InputAction _debugToggleAction;
+        private InputAction _debugTriggerUpgradeAction;
 
         private bool _isJumpPressed;
         private bool _isDropThroughPressed;
@@ -34,6 +35,7 @@ namespace Wuxia.Input
         private bool _isSkill1Pressed;
         private bool _isSkill2Pressed;
         private bool _isDebugTogglePressed;
+        private bool _isDebugUpgradePressed;
 
         /// <summary>水平输入，-1 左 / 0 静止 / +1 右。</summary>
         public float MoveX { get; private set; }
@@ -49,6 +51,7 @@ namespace Wuxia.Input
         public bool IsSkill1Pressed { get { return _isSkill1Pressed; } }
         public bool IsSkill2Pressed { get { return _isSkill2Pressed; } }
         public bool IsDebugTogglePressed { get { return _isDebugTogglePressed; } }
+        public bool IsDebugUpgradePressed { get { return _isDebugUpgradePressed; } }
 
         public event Action OnJumpPressed;
         public event Action OnDashPressed;
@@ -81,6 +84,7 @@ namespace Wuxia.Input
             SubscribePerformed(_upAction, HandleUpPerformed);
             SubscribeCanceled(_upAction, HandleUpCanceled);
             SubscribePerformed(_debugToggleAction, HandleDebugTogglePerformed);
+            SubscribePerformed(_debugTriggerUpgradeAction, HandleDebugUpgradePerformed);
 
             InputActionMap gameplay = _actions.FindActionMap(_gameplayMapName, false);
             if (gameplay != null)
@@ -110,6 +114,7 @@ namespace Wuxia.Input
             UnsubscribePerformed(_upAction, HandleUpPerformed);
             UnsubscribeCanceled(_upAction, HandleUpCanceled);
             UnsubscribePerformed(_debugToggleAction, HandleDebugTogglePerformed);
+            UnsubscribePerformed(_debugTriggerUpgradeAction, HandleDebugUpgradePerformed);
 
             MoveX = 0f;
             IsJumpHeld = false;
@@ -132,6 +137,7 @@ namespace Wuxia.Input
             _isSkill1Pressed = false;
             _isSkill2Pressed = false;
             _isDebugTogglePressed = false;
+            _isDebugUpgradePressed = false;
         }
 
         private void ResolveActions()
@@ -162,6 +168,7 @@ namespace Wuxia.Input
             if (debugMap != null)
             {
                 _debugToggleAction = FindAction(debugMap, InputActionNames.DEBUG_TOGGLE);
+                _debugTriggerUpgradeAction = FindAction(debugMap, InputActionNames.DEBUG_TRIGGER_UPGRADE);
             }
         }
 
@@ -293,6 +300,11 @@ namespace Wuxia.Input
         private void HandleDebugTogglePerformed(InputAction.CallbackContext context)
         {
             _isDebugTogglePressed = true;
+        }
+
+        private void HandleDebugUpgradePerformed(InputAction.CallbackContext context)
+        {
+            _isDebugUpgradePressed = true;
         }
     }
 }

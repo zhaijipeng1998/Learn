@@ -98,6 +98,30 @@ namespace Wuxia.Combat
             }
         }
 
+        /// <summary>技能（如阵步）主动给一段无敌时间，取「较长者」不与受击无敌互相覆盖。</summary>
+        public void MarkInvincible(float seconds)
+        {
+            if (seconds > _invincibleTimer)
+            {
+                _invincibleTimer = seconds;
+            }
+        }
+
+        /// <summary>直接回血（归元等），不超过上限。</summary>
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || _current <= 0)
+            {
+                return;
+            }
+
+            _current = Mathf.Min(_maxHealth, _current + amount);
+            if (OnHealthChanged != null)
+            {
+                OnHealthChanged(_current, _maxHealth);
+            }
+        }
+
         public void SetMaxHealth(int maxHealth, bool resetCurrent)
         {
             _maxHealth = Mathf.Max(1, maxHealth);

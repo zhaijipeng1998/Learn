@@ -12,6 +12,7 @@ namespace Wuxia.Player
         Hurt = 3,
         Dead = 4,
         Dash = 5,
-        Attack = 6
+        Attack = 6,
+        Cast = 7
     }
 }

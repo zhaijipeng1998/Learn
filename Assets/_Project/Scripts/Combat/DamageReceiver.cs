@@ -44,6 +44,32 @@ namespace Wuxia.Combat
                 return false;
             }
 
+            // 先过减伤链（铁布衫 / 归元），再判无敌与扣血
+            IDamageMitigator mitigator = GetComponent<IDamageMitigator>();
+            if (mitigator != null)
+            {
+                int original = info.Amount;
+                info.Amount = mitigator.ModifyIncomingDamage(original, info);
+                if (info.Amount <= 0)
+                {
+                    return false;
+                }
+
+                if (!_health.TryApplyDamage(info.Amount, _invincibleTime))
+                {
+                    return false;
+                }
+
+                if (_flash != null)
+                {
+                    _flash.Flash();
+                }
+
+                ApplyKnockback(info);
+                mitigator.NotifyDamageApplied(info.Amount, info);
+                return true;
+            }
+
             if (!_health.TryApplyDamage(info.Amount, _invincibleTime))
             {
                 return false;

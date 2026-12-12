@@ -37,6 +37,9 @@ namespace Wuxia.Player
 
         public float HurtInvincibleTime;
 
+        public float DoubleJumpBonus;
+        public float AirAttackBonus;
+
         public float InnerGainOnDamage;
         public float OutOfCombatDelay;
         public float InnerDecayPerSecond;

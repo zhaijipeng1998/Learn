@@ -84,7 +84,9 @@ namespace Wuxia.Player
                 }
                 else if (_jumpsUsed < 2)
                 {
-                    PerformJump(_stats.DoubleJumpVelocity, true);
+                    // 「轻身」被动：二段跳初速按百分比提高
+                    float boosted = _stats.DoubleJumpVelocity * (1f + _stats.DoubleJumpBonus);
+                    PerformJump(boosted, true);
                 }
             }
 

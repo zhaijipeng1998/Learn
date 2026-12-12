@@ -87,6 +87,21 @@ namespace Wuxia.Enemies
         public float EntranceSpeed { get { return _entranceSpeed; } }
         public float StanceDistance { get { return _stanceDistance; } }
 
+        /// <summary>
+        /// 运行时给 BOSS 复用同一套骨架与表现参数（不写资产、不进版本库）。
+        /// BOSS 的招式数值在 BossData 里，这里只承载「血量 / 体型 / 移速 / 颜色」这些骨架参数。
+        /// </summary>
+        public void ConfigureRuntime(int maxHealth, float moveSpeed, Vector2 size, Color color)
+        {
+            _maxHealth = Mathf.Max(1, maxHealth);
+            _moveSpeed = Mathf.Max(0f, moveSpeed);
+            _size = new Vector2(Mathf.Max(0.2f, size.x), Mathf.Max(0.2f, size.y));
+            _color = color;
+            _attackDamage = 0;
+            _attackWindup = 0f;
+            _attackRecover = 0f;
+        }
+
         private void OnValidate()
         {
             _maxHealth = Mathf.Max(1, _maxHealth);

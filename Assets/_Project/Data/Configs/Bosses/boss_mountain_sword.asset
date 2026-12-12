@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85c394d9bc6b4d9468c0b24068b7a728, type: 3}
+  m_Name: boss_mountain_sword
+  m_EditorClassIdentifier: 
+  _kind: 1
+  _displayName: "\u5C71\u95E8\u5251\u5C0A"
+  _maxHealth: 1200
+  _moveSpeed: 2.2
+  _size: {x: 1.5, y: 3.2}
+  _color: {r: 0.101960786, g: 0.101960786, b: 0.09411765, a: 1}
+  _phase2Threshold: 0.6
+  _phase3Threshold: 0.25
+  _phaseInvincible: 1
+  _phase3SpeedUp: 1.2
+  _skillCooldown: 1.2
+  _primaryCount: 3
+  _primaryDamage: 15
+  _primaryWindup: 0.2
+  _primaryInterval: 0.16
+  _primarySpeed: 10
+  _chargeWindup: 0.5
+  _chargeDamage: 25
+  _chargeSpeed: 12
+  _chargeDuration: 0.2
+  _areaDamage: 18
+  _areaDuration: 1.2
+  _areaTick: 0.3
+  _areaRadius: 2
+  _areaCount: 3
+  _areaTelegraph: 0.7
+  _summonCount: 2
+  _minionData: {fileID: 0}
+  _rangedDamage: 20
+  _rangedCount: 3
+  _rangedLife: 1
+  _rangedSpeed: 8
+  _rangedTelegraph: 0.7
+  _rangedSafeGaps: 3
+  _finalCount: 5
+  _finalDamage: 10
+  _finalInterval: 0.22

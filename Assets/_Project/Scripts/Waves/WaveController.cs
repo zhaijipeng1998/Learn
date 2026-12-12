@@ -25,6 +25,8 @@ namespace Wuxia.Waves
         private const float SPAWN_DROP_HEIGHT = 3f;
         private const float START_DELAY = 1.2f;
         private const float BETWEEN_WAVE_DELAY = 0.8f;
+        // BOSS 固定从右侧半场现身，给玩家留出左侧活动空间
+        private const float BOSS_SPAWN_X = 5f;
 
         [Header("数据")]
         [SerializeField] private LevelData[] _levels;
@@ -54,12 +56,19 @@ namespace Wuxia.Waves
         private int _spawnedCount;
         private bool _isRunning;
         private bool _isWaitingUpgrade;
+        private BossBase _boss;
+        private bool _bossRunning;
+        // 调试清波不应该发三选一：否则面板一弹，Time.timeScale 归零，
+        // 所有靠 deltaTime 计时的东西（含 BOSS 阶段无敌）都会停住。
+        private bool _suppressUpgradeOnce;
         private float _delayTimer;
 
         public bool IsRunning { get { return _isRunning; } }
         public int AliveCount { get { return _alive.Count; } }
         public string StatusText { get; private set; }
         public bool IsCleared { get; private set; }
+        public bool IsBossRunning { get { return _bossRunning; } }
+        public BossBase CurrentBoss { get { return _boss; } }
 
         private void Start()
         {
@@ -102,7 +111,7 @@ namespace Wuxia.Waves
                 return;
             }
 
-            if (!_isRunning)
+            if (_bossRunning || !_isRunning)
             {
                 return;
             }
@@ -125,7 +134,13 @@ namespace Wuxia.Waves
 
             if (waveIndex >= level.WaveCount)
             {
-                // 本关打完 → 下一关
+                // 本关波次打完：有 BOSS 就先开 BOSS 战（击败后再进下一关）
+                if (level.HasBoss)
+                {
+                    StartBoss(level);
+                    return;
+                }
+
                 int nextLevel = levelIndex + 1;
                 if (GetLevel(nextLevel) == null)
                 {
@@ -160,11 +175,111 @@ namespace Wuxia.Waves
             UpdateHud(level.DisplayName + " · 第 " + (waveIndex + 1) + "/" + _levelTotal + " 波");
         }
 
+        /// <summary>开 BOSS 战：BOSS 不走波次人头，波次系统在 BOSS 存活期间暂停刷怪。</summary>
+        private void StartBoss(LevelData level)
+        {
+            BossData data = level.Boss;
+            if (data == null)
+            {
+                return;
+            }
+
+            if (_player == null)
+            {
+                PlayerController controller = FindObjectOfType<PlayerController>();
+                if (controller != null)
+                {
+                    _player = controller.transform;
+                }
+            }
+
+            float surfaceY = LevelLayers.GROUND_TOP;
+            Vector3 position = new Vector3(BOSS_SPAWN_X, surfaceY + data.Size.y * 0.5f, 0f);
+            LayerMask groundMask = _groundLayer >= 0 ? (1 << _groundLayer) : 0;
+
+            _boss = BossFactory.Create(data, position, _player, _resolver, _playerMask, _enemyLayer,
+                surfaceY, groundMask, _hud);
+
+            if (_boss == null)
+            {
+                // 生成失败也不能把流程卡死，直接推进到下一关
+                Debug.LogWarning("[Wave] BOSS 生成失败，跳过本关 BOSS。");
+                int nextLevel = _levelIndex + 1;
+                if (GetLevel(nextLevel) == null)
+                {
+                    FinishRun();
+                }
+                else
+                {
+                    StartWave(nextLevel, 0);
+                }
+
+                return;
+            }
+
+            _boss.OnDied += HandleBossDied;
+            _bossRunning = true;
+            _isRunning = false;
+
+            // BOSS 战期间不允许波次推进：清掉所有待执行的延迟与排队
+            _delayTimer = 0f;
+            _pendingLevel = -1;
+            _pendingWave = -1;
+            _isWaitingUpgrade = false;
+            _queue.Clear();
+
+            UpdateHud("BOSS · " + data.DisplayName);
+            Debug.Log("[Wave] BOSS 战开始：" + data.DisplayName + "（" + data.MaxHealth + " 血）");
+        }
+
+        private void HandleBossDied(EnemyBase boss)
+        {
+            if (boss != null)
+            {
+                boss.OnDied -= HandleBossDied;
+            }
+
+            _boss = null;
+            _bossRunning = false;
+
+            if (_hud != null)
+            {
+                _hud.HideBoss();
+            }
+
+            // 击败 BOSS 也给一次三选一（Game.md：每清一波 1 次 + 每 BOSS 1 次 = 一局 10 次）
+            _pendingLevel = _levelIndex + 1;
+            _pendingWave = 0;
+
+            Debug.Log("[Wave] BOSS 已击败，发放一次升级。");
+
+            if (_upgradeController != null && _upgradeController.TriggerUpgrade())
+            {
+                _isWaitingUpgrade = true;
+                return;
+            }
+
+            _delayTimer = BETWEEN_WAVE_DELAY;
+        }
+
+        /// <summary>调试/测试用：立刻开当前关的 BOSS 战。</summary>
+        public bool StartBossForTest()
+        {
+            LevelData level = GetLevel(_levelIndex);
+            if (level == null || !level.HasBoss)
+            {
+                return false;
+            }
+
+            StartBoss(level);
+            return _bossRunning;
+        }
+
         private void FinishRun()
         {
             _isRunning = false;
             IsCleared = true;
-            Debug.Log("[Wave] 两关全部清完，本轮通关（BOSS 留 F 轮）。");
+            Debug.Log("[Wave] 两关与两个 BOSS 全部清完，本轮通关。");
             UpdateHud("通关");
         }
 
@@ -315,6 +430,13 @@ namespace Wuxia.Waves
             _pendingWave = _waveIndex + 1;
             Debug.Log("[Wave] 本波清空，准备发升级。");
 
+            if (_suppressUpgradeOnce)
+            {
+                _suppressUpgradeOnce = false;
+                _delayTimer = BETWEEN_WAVE_DELAY;
+                return;
+            }
+
             if (_upgradeController != null && _upgradeController.TriggerUpgrade())
             {
                 _isWaitingUpgrade = true;
@@ -384,6 +506,9 @@ namespace Wuxia.Waves
             }
 
             _queue.Clear();
+
+            // 调试用清波不发放升级，也不停时间
+            _suppressUpgradeOnce = true;
         }
     }
 }

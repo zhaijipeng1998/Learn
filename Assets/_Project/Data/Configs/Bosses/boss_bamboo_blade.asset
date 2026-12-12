@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85c394d9bc6b4d9468c0b24068b7a728, type: 3}
+  m_Name: boss_bamboo_blade
+  m_EditorClassIdentifier: 
+  _kind: 0
+  _displayName: "\u7AF9\u5F71\u5200\u541B"
+  _maxHealth: 900
+  _moveSpeed: 2.6
+  _size: {x: 1.6, y: 3}
+  _color: {r: 0.101960786, g: 0.101960786, b: 0.09411765, a: 1}
+  _phase2Threshold: 0.6
+  _phase3Threshold: 0.25
+  _phaseInvincible: 1
+  _phase3SpeedUp: 1.2
+  _skillCooldown: 1.1
+  _primaryCount: 3
+  _primaryDamage: 12
+  _primaryWindup: 0.4
+  _primaryInterval: 0.18
+  _primarySpeed: 10
+  _chargeWindup: 0.6
+  _chargeDamage: 20
+  _chargeSpeed: 13
+  _chargeDuration: 0.3
+  _areaDamage: 10
+  _areaDuration: 1.5
+  _areaTick: 0.3
+  _areaRadius: 2.2
+  _areaCount: 3
+  _areaTelegraph: 0.5
+  _summonCount: 2
+  _minionData: {fileID: 11400000, guid: 39a0f4d0ce1b899409a25785f038a3e8, type: 2}
+  _rangedDamage: 8
+  _rangedCount: 3
+  _rangedLife: 1
+  _rangedSpeed: 6
+  _rangedTelegraph: 0.6
+  _rangedSafeGaps: 3
+  _finalCount: 3
+  _finalDamage: 12
+  _finalInterval: 0.25

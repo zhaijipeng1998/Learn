@@ -361,6 +361,49 @@ namespace Wuxia.Core.Diagnostics
                     Check("敌人可被击杀（" + healthBefore + " → " + enemy.Health.Current + "）",
                         enemy.IsDead || enemy.Health.Current <= 0);
                 }
+
+                // ---- 5. BOSS 战 ----
+                Step("BOSS 战");
+                // 击杀上一波最后一只怪会自然触发三选一，面板开着会把 timeScale 压成 0；
+                // BOSS 战前先关掉，否则阶段无敌（按 deltaTime 计时）永远不会过期。
+                if (upgradeController != null)
+                {
+                    upgradeController.ForceClose();
+                }
+
+                waves.ForceClearWave();
+                yield return new WaitForSecondsRealtime(0.4f);
+
+                // 调试清波不应弹升级、也不应停时间（停时间会让 BOSS 的阶段无敌永不过期）
+                Check("清波后时间未停（timeScale=" + Time.timeScale.ToString("F2") + "）",
+                    Mathf.Approximately(Time.timeScale, 1f));
+
+                bool bossStarted = waves.StartBossForTest();
+                Check("能开启 BOSS 战", bossStarted);
+                yield return null;
+
+                BossBase boss = waves.CurrentBoss;
+                Check("场上有 BOSS", boss != null);
+                Check("BOSS 血条已显示", hud != null && hud.BossVisible);
+
+                if (boss != null && boss.Health != null)
+                {
+                    int bossMax = boss.Health.MaxHealth;
+                    Check("BOSS 血量与设计一致（" + bossMax + "）", bossMax == 900 || bossMax == 1200);
+                    Check("BOSS 初始为一阶段", boss.PhaseIndex == 0);
+
+                    boss.Health.TryApplyDamage(Mathf.RoundToInt(bossMax * 0.45f), 0.05f);
+                    yield return null;
+                    Check("掉到 55% 后进入二阶段", boss.PhaseIndex == 1);
+                    Check("阶段切换时有 1 s 无敌", boss.Health.IsInvincible);
+
+                    yield return new WaitForSecondsRealtime(1.3f);
+                    boss.Health.TryApplyDamage(bossMax, 0f);
+                    yield return null;
+                    Check("BOSS 可被击杀", boss.IsDead);
+                    Check("击杀后 BOSS 战结束", !waves.IsBossRunning);
+                    Check("击杀后隐藏 BOSS 血条", hud == null || !hud.BossVisible);
+                }
             }
 
             Finish();

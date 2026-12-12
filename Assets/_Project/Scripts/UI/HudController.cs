@@ -29,6 +29,11 @@ namespace Wuxia.UI
         private Text _skillLabel;
         private Text _passiveLabel;
         private Text _waveLabel;
+        // BOSS 血条：顶部大条 + 名字 + 阶段提示（平时隐藏）
+        private Image _bossBg;
+        private Image _bossFill;
+        private Text _bossName;
+        private Text _bossPhase;
 
         private int _lastHealth = -999;
         private int _lastInner = -999;
@@ -74,6 +79,69 @@ namespace Wuxia.UI
             if (_slots != null)
             {
                 _slots.OnSlotsChanged -= RefreshSkillText;
+            }
+        }
+
+        /// <summary>BOSS 血条当前是否显示（测试与调试用）。</summary>
+        public bool BossVisible { get { return _bossBg != null && _bossBg.gameObject.activeSelf; } }
+
+        /// <summary>BOSS 战开始：显示顶部血条与名字。</summary>
+        public void ShowBoss(string displayName)
+        {
+            if (_bossName != null)
+            {
+                _bossName.text = displayName;
+                _bossName.gameObject.SetActive(true);
+            }
+
+            if (_bossBg != null)
+            {
+                _bossBg.gameObject.SetActive(true);
+            }
+
+            if (_bossFill != null)
+            {
+                _bossFill.fillAmount = 1f;
+            }
+
+            if (_bossPhase != null)
+            {
+                _bossPhase.text = "一阶段";
+                _bossPhase.gameObject.SetActive(true);
+            }
+        }
+
+        public void SetBossHealth(float ratio)
+        {
+            if (_bossFill != null)
+            {
+                _bossFill.fillAmount = Mathf.Clamp01(ratio);
+            }
+        }
+
+        public void SetBossPhase(string text)
+        {
+            if (_bossPhase != null)
+            {
+                _bossPhase.text = text;
+            }
+        }
+
+        public void HideBoss()
+        {
+            if (_bossBg != null)
+            {
+                _bossBg.gameObject.SetActive(false);
+            }
+
+            if (_bossName != null)
+            {
+                _bossName.gameObject.SetActive(false);
+            }
+
+            if (_bossPhase != null)
+            {
+                _bossPhase.gameObject.SetActive(false);
             }
         }
 
@@ -182,7 +250,34 @@ namespace Wuxia.UI
             _waveLabel = UiFactory.CreateText(root, "WaveText", "调试：按 F2 弹升级", 22, UiFactory.Ink, TextAnchor.UpperCenter);
             UiFactory.Anchor(_waveLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(900f, 40f));
 
+            BuildBossBar(root);
             RefreshSkillText();
+        }
+
+        /// <summary>顶部 BOSS 血条：名字在上、血条在下、阶段提示在右。</summary>
+        private void BuildBossBar(Transform root)
+        {
+            _bossName = UiFactory.CreateText(root, "BossName", "竹影刀君", 24, UiFactory.Ink, TextAnchor.MiddleCenter);
+            UiFactory.Anchor(_bossName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -70f), new Vector2(780f, 30f));
+            _bossName.gameObject.SetActive(false);
+
+            _bossBg = UiFactory.CreatePanel(root, "BossBarBg", new Color(0f, 0f, 0f, 0.55f));
+            UiFactory.Anchor(_bossBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -104f), new Vector2(780f, 22f));
+            _bossBg.gameObject.SetActive(false);
+
+            _bossFill = UiFactory.CreatePanel(_bossBg.transform, "BossBarFill", UiFactory.Vermilion);
+            UiFactory.Stretch(_bossFill.rectTransform);
+            _bossFill.type = Image.Type.Filled;
+            _bossFill.fillMethod = Image.FillMethod.Horizontal;
+            _bossFill.fillAmount = 1f;
+            _bossFill.raycastTarget = false;
+
+            _bossPhase = UiFactory.CreateText(root, "BossPhase", "", 18, UiFactory.Vermilion, TextAnchor.MiddleLeft);
+            UiFactory.Anchor(_bossPhase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(400f, -104f), new Vector2(180f, 22f));
+            _bossPhase.gameObject.SetActive(false);
         }
 
         private void RefreshSkillText()

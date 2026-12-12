@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -81,6 +81,18 @@
       "id": "NUM-002",
       "type": "numeric",
       "name": "敌人数值表：血量/移速/伤害/减伤/阵法 DPS",
+      "confirmed": true
+    },
+    {
+      "id": "MECH-007",
+      "type": "mechanic",
+      "name": "BOSS 框架与两名 BOSS（竹影刀君 / 山门剑尊，三阶段 + 11 个招式）",
+      "confirmed": true
+    },
+    {
+      "id": "NUM-003",
+      "type": "numeric",
+      "name": "BOSS 数值表：900 / 1200 血、阶段 60%/25%、各招伤害与时长",
       "confirmed": true
     }
   ]

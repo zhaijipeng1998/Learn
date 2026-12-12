@@ -321,6 +321,9 @@ namespace Wuxia.EditorTools
             // E 轮能力（敌人 / 波次 / 关卡）
             SceneUpgradeE.Apply(scene);
 
+            // F 轮能力（BOSS / 阶段 / 血条）
+            SceneUpgradeF.Apply(scene);
+
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, SCENE_PATH);
             if (!saved)

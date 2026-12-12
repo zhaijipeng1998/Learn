@@ -18,3 +18,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 82f75ad3a7628e44d85ab34706547bce, type: 2}
   - {fileID: 11400000, guid: 56a1641ce7489714e8363dbaa64ef656, type: 2}
   - {fileID: 11400000, guid: 62da083986f548842b4ff865459ca6dd, type: 2}
+  _boss: {fileID: 11400000, guid: ae174ffe3416fe24d93853c4d1e9908d, type: 2}

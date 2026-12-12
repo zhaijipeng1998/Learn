@@ -69,6 +69,7 @@ namespace Wuxia.EditorTools
             ValidateSkillWiring(errors, passes);
             ValidateEnemyAssets(errors, passes);
             ValidateWaveSetup(errors, passes);
+            ValidateBossSetup(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -1329,6 +1330,118 @@ namespace Wuxia.EditorTools
             else
             {
                 errors.Add("波次控制器的敌人层不对（期望 " + expectedEnemy + "，实为 " + enemyLayerValue + "）");
+            }
+        }
+
+        // ---------------- F 轮：BOSS ----------------
+
+        private static void ValidateBossSetup(List<string> errors, List<string> passes)
+        {
+            string bossDir = "Assets/_Project/Data/Configs/Bosses";
+            BossData bamboo = AssetDatabase.LoadAssetAtPath<BossData>(bossDir + "/boss_bamboo_blade.asset");
+            BossData sword = AssetDatabase.LoadAssetAtPath<BossData>(bossDir + "/boss_mountain_sword.asset");
+
+            if (bamboo == null || sword == null)
+            {
+                errors.Add("缺少 BOSS 资产 boss_bamboo_blade / boss_mountain_sword");
+                return;
+            }
+
+            if (bamboo.MaxHealth != 900 || sword.MaxHealth != 1200)
+            {
+                errors.Add("BOSS 血量与 Game.md 不一致：竹影刀君 " + bamboo.MaxHealth
+                    + "（应 900）、山门剑尊 " + sword.MaxHealth + "（应 1200）");
+            }
+            else
+            {
+                passes.Add("两个 BOSS 血量与 Game.md 一致（900 / 1200）");
+            }
+
+            bool phasesOk = Mathf.Abs(bamboo.Phase2Threshold - 0.6f) < 0.001f
+                && Mathf.Abs(bamboo.Phase3Threshold - 0.25f) < 0.001f
+                && Mathf.Abs(sword.Phase2Threshold - 0.6f) < 0.001f
+                && Mathf.Abs(sword.Phase3Threshold - 0.25f) < 0.001f
+                && bamboo.PhaseInvincible >= 0.99f;
+
+            if (!phasesOk)
+            {
+                errors.Add("BOSS 阶段阈值/无敌时长不对（应 60% / 25% / 1 s）");
+            }
+            else
+            {
+                passes.Add("BOSS 三阶段阈值 60% / 25%，切换无敌 1 s");
+            }
+
+            // 竹影刀君：三连斩（3 段 / 12 / 0.4 s）+ 突进斩（0.6 s / 20）+ 旋风斩（1.5 s / 0.3 s / 10）
+            bool bambooOk = bamboo.Kind == BossKind.BambooBlade
+                && bamboo.PrimaryCount == 3 && bamboo.PrimaryDamage == 12
+                && Mathf.Abs(bamboo.PrimaryWindup - 0.4f) < 0.01f
+                && Mathf.Abs(bamboo.ChargeWindup - 0.6f) < 0.01f && bamboo.ChargeDamage == 20
+                && Mathf.Abs(bamboo.AreaDuration - 1.5f) < 0.01f
+                && Mathf.Abs(bamboo.AreaTick - 0.3f) < 0.01f && bamboo.AreaDamage == 10
+                && bamboo.SummonCount == 2 && bamboo.MinionData != null
+                && bamboo.RangedDamage == 8 && Mathf.Abs(bamboo.RangedLife - 1f) < 0.01f;
+
+            if (!bambooOk)
+            {
+                errors.Add("竹影刀君招式数值与 Game.md 不一致（三连斩 3×12@0.4 / 突进 0.6s·20 / 旋风 1.5s·0.3s·10 / 召唤 2 / 刀气 8·1s）");
+            }
+            else
+            {
+                passes.Add("竹影刀君五招齐全（三连斩 / 突进斩 / 旋风斩 / 召唤刀客×2 / 刀气 8·1s）");
+            }
+
+            // 山门剑尊：剑气三连（3×15）+ 瞬移突刺（0.5 s / 25）+ 剑阵（3 剑 / 18 / 0.7 s）
+            //           + 分身 ×2 + 剑雨（20 / 3 安全格）+ 狂暴连刺（5 段 / 10）
+            bool swordOk = sword.Kind == BossKind.MountainSword
+                && sword.PrimaryCount == 3 && sword.PrimaryDamage == 15
+                && Mathf.Abs(sword.ChargeWindup - 0.5f) < 0.01f && sword.ChargeDamage == 25
+                && sword.AreaCount == 3 && sword.AreaDamage == 18
+                && Mathf.Abs(sword.AreaTelegraph - 0.7f) < 0.01f
+                && sword.SummonCount == 2
+                && sword.RangedDamage == 20 && sword.RangedSafeGaps == 3
+                && sword.FinalCount == 5 && sword.FinalDamage == 10;
+
+            if (!swordOk)
+            {
+                errors.Add("山门剑尊招式数值与 Game.md 不一致（剑气 3×15 / 突刺 0.5s·25 / 剑阵 3·18·0.7s / 分身 2 / 剑雨 20·3 格 / 连刺 5×10）");
+            }
+            else
+            {
+                passes.Add("山门剑尊六招齐全（剑气三连 / 瞬移突刺 / 剑阵 / 分身×2 / 剑雨留 3 格 / 狂暴连刺 5 段）");
+            }
+
+            LevelData level1 = AssetDatabase.LoadAssetAtPath<LevelData>("Assets/_Project/Data/Configs/Waves/level_1.asset");
+            LevelData level2 = AssetDatabase.LoadAssetAtPath<LevelData>("Assets/_Project/Data/Configs/Waves/level_2.asset");
+
+            if (level1 == null || level2 == null || level1.Boss != bamboo || level2.Boss != sword)
+            {
+                errors.Add("关卡未挂对应 BOSS（第一关应为竹影刀君、第二关应为山门剑尊）");
+            }
+            else
+            {
+                passes.Add("两关各自挂了正确 BOSS，清完 4 波即进入 BOSS 战");
+            }
+
+            GameObject systems = GameObject.Find("Systems");
+            WaveController waves = systems != null ? systems.GetComponent<WaveController>() : null;
+            if (waves == null)
+            {
+                errors.Add("Systems 上没有波次控制器，BOSS 战无法接入");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(waves);
+            SerializedProperty hudProperty = serialized.FindProperty("_hud");
+            HudController hud = hudProperty != null ? hudProperty.objectReferenceValue as HudController : null;
+
+            if (hud == null)
+            {
+                errors.Add("波次控制器没有接 HUD，BOSS 血条无法显示");
+            }
+            else
+            {
+                passes.Add("波次控制器已接 HUD（BOSS 血条可显示与隐藏）");
             }
         }
     }

@@ -46,6 +46,11 @@ namespace Wuxia.Player
         [Header("受击")]
         [SerializeField] private float _hurtInvincibleTime = 0.6f;
 
+        [Header("内力")]
+        [SerializeField] private float _innerGainOnDamage = 10f;
+        [SerializeField] private float _outOfCombatDelay = 3f;
+        [SerializeField] private float _innerDecayPerSecond = 5f;
+
         [Header("体型")]
         [SerializeField] private Vector2 _bodySize = new Vector2(0.8f, 2f);
 
@@ -73,6 +78,9 @@ namespace Wuxia.Player
         public float DashHitCooldownReduce { get { return _dashHitCooldownReduce; } }
         public float DashCooldownMin { get { return _dashCooldownMin; } }
         public float HurtInvincibleTime { get { return _hurtInvincibleTime; } }
+        public float InnerGainOnDamage { get { return _innerGainOnDamage; } }
+        public float OutOfCombatDelay { get { return _outOfCombatDelay; } }
+        public float InnerDecayPerSecond { get { return _innerDecayPerSecond; } }
         public Vector2 BodySize { get { return _bodySize; } }
 
         private void OnValidate()
@@ -100,6 +108,9 @@ namespace Wuxia.Player
             _dashHitCooldownReduce = Mathf.Max(0f, _dashHitCooldownReduce);
             _dashCooldownMin = Mathf.Clamp(_dashCooldownMin, 0f, _dashCooldown);
             _hurtInvincibleTime = Mathf.Max(0f, _hurtInvincibleTime);
+            _innerGainOnDamage = Mathf.Max(0f, _innerGainOnDamage);
+            _outOfCombatDelay = Mathf.Max(0f, _outOfCombatDelay);
+            _innerDecayPerSecond = Mathf.Max(0f, _innerDecayPerSecond);
             _bodySize.x = Mathf.Max(0.1f, _bodySize.x);
             _bodySize.y = Mathf.Max(0.1f, _bodySize.y);
         }

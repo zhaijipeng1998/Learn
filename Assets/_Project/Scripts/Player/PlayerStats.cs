@@ -37,6 +37,10 @@ namespace Wuxia.Player
 
         public float HurtInvincibleTime;
 
+        public float InnerGainOnDamage;
+        public float OutOfCombatDelay;
+        public float InnerDecayPerSecond;
+
         public static PlayerStats CreateFrom(PlayerConfig config)
         {
             PlayerStats stats = new PlayerStats();
@@ -83,6 +87,10 @@ namespace Wuxia.Player
             DashCooldownMin = config.DashCooldownMin;
 
             HurtInvincibleTime = config.HurtInvincibleTime;
+
+            InnerGainOnDamage = config.InnerGainOnDamage;
+            OutOfCombatDelay = config.OutOfCombatDelay;
+            InnerDecayPerSecond = config.InnerDecayPerSecond;
         }
     }
 }

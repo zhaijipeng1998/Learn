@@ -19,6 +19,8 @@ namespace Wuxia.Player
         [SerializeField] private PlayerJump _jump;
         [SerializeField] private PlayerDash _dash;
         [SerializeField] private PlayerDropThrough _dropThrough;
+        [SerializeField] private PlayerCombat _combat;
+        [SerializeField] private PlayerInnerPower _innerPower;
         [SerializeField] private PlayerState _initialState = PlayerState.Idle;
 
         private PlayerStats _stats;
@@ -31,6 +33,8 @@ namespace Wuxia.Player
         public PlayerMotor Motor { get { return _motor; } }
         public PlayerJump Jump { get { return _jump; } }
         public PlayerDash Dash { get { return _dash; } }
+        public PlayerCombat Combat { get { return _combat; } }
+        public PlayerInnerPower InnerPower { get { return _innerPower; } }
 
         /// <summary>朝向：1 右 / -1 左。无输入时保持上一次朝向。</summary>
         public int Facing { get { return _facing; } }
@@ -67,6 +71,16 @@ namespace Wuxia.Player
             if (_dropThrough == null)
             {
                 _dropThrough = GetComponent<PlayerDropThrough>();
+            }
+
+            if (_combat == null)
+            {
+                _combat = GetComponent<PlayerCombat>();
+            }
+
+            if (_innerPower == null)
+            {
+                _innerPower = GetComponent<PlayerInnerPower>();
             }
 
             Rigidbody2D body = GetComponent<Rigidbody2D>();
@@ -151,9 +165,14 @@ namespace Wuxia.Player
                 return;
             }
 
-            // 起冲：只能在自动状态（地面或空中）下触发，受击硬直中不可冲
+            // 起冲：只能在自动状态（地面或空中）下触发，受击硬直中不可冲；冲刺可取消攻击
             if (isDashPressed && _state != PlayerState.Hurt && _dash != null && _dash.TryStart(inputX, _facing))
             {
+                if (_combat != null)
+                {
+                    _combat.CancelAttack();
+                }
+
                 if (_jump != null)
                 {
                     _jump.Interrupt();
@@ -169,12 +188,35 @@ namespace Wuxia.Player
                 _dropThrough.TryDropThrough();
             }
 
-            if (_jump != null && _motor != null)
+            bool isGrounded = _motor != null && _motor.IsGrounded;
+
+            // 战斗与内力：判定窗在 PlayerCombat 内部推进，这里只负责按固定顺序驱动
+            if (_combat != null)
             {
-                _jump.Tick(deltaTime, _motor.IsGrounded, isJumpPressed, isJumpHeld);
+                _combat.Tick(deltaTime, isGrounded, _facing);
             }
 
-            ResolveAutomaticState(inputX);
+            if (_innerPower != null)
+            {
+                _innerPower.Tick(deltaTime);
+            }
+
+            // 攻击中禁止起跳（冲刺仍可取消），否则连击会变成跳着打
+            bool canJump = _combat == null || !_combat.IsAttacking;
+
+            if (_jump != null && _motor != null)
+            {
+                _jump.Tick(deltaTime, isGrounded, isJumpPressed && canJump, isJumpHeld);
+            }
+
+            if (_combat != null && _combat.IsAttacking)
+            {
+                TryChangeState(PlayerState.Attack);
+            }
+            else
+            {
+                ResolveAutomaticState(inputX);
+            }
 
             if (_state == PlayerState.Hurt)
             {
@@ -187,9 +229,16 @@ namespace Wuxia.Player
                 return;
             }
 
+            // 地面攻击锁水平输入；空中攻击保留空中横向控制（假设 H9）
+            float moveInput = inputX;
+            if (_combat != null && _combat.IsAttacking && !_combat.IsAirAttack)
+            {
+                moveInput = 0f;
+            }
+
             if (_motor != null)
             {
-                _motor.TickHorizontal(deltaTime, inputX);
+                _motor.TickHorizontal(deltaTime, moveInput);
                 _motor.TickGravity(deltaTime);
             }
         }
@@ -200,6 +249,7 @@ namespace Wuxia.Player
         /// </summary>
         private void ResolveAutomaticState(float inputX)
         {
+            // 注意：Attack 不在这里拦截，否则「攻击结束」后状态永远回不到 Idle/Run/Air
             if (_state == PlayerState.Dead || _state == PlayerState.Hurt || _state == PlayerState.Dash)
             {
                 return;

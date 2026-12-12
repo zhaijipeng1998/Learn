@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7f93333d2c6ff042b036fee3f7218fc, type: 3}
+  m_Name: attack_air
+  m_EditorClassIdentifier: 
+  _attackId: attack_air
+  _displayName: "\u7A7A\u4E2D\u653B\u51FB"
+  _damage: 12
+  _innerPowerGain: 6
+  _startup: 0.08
+  _activeTime: 0.06
+  _recovery: 0.1
+  _comboWindow: 0
+  _hitStop: 0.05
+  _hitboxSize: {x: 1.4, y: 1.8}
+  _hitboxOffset: {x: 0, y: -0.9}
+  _knockbackDistance: 0
+  _knockbackDuration: 0.01
+  _launchTime: 0.1
+  _isAirAttack: 1

@@ -1,0 +1,110 @@
+using System;
+using UnityEngine;
+
+namespace Wuxia.Combat
+{
+    /// <summary>
+    /// 生命值与受击无敌。只负责数字与计时，不碰位移与表现。
+    /// 玩家：100 血 / 受击无敌 0.6 s；木桩：受击无敌设为 0，保证三段连击都能打满。
+    /// @trace NUM-001
+    /// </summary>
+    public sealed class Health : MonoBehaviour
+    {
+        [SerializeField] private int _maxHealth = 100;
+        [SerializeField] private float _invincibleTime = 0.6f;
+        [SerializeField] private bool _startFull = true;
+
+        private int _current;
+        private float _invincibleTimer;
+
+        public int MaxHealth { get { return _maxHealth; } }
+        public int Current { get { return _current; } }
+        public bool IsInvincible { get { return _invincibleTimer > 0f; } }
+        public bool IsDead { get { return _current <= 0; } }
+        public float InvincibleRemaining { get { return _invincibleTimer; } }
+
+        public event Action<int, int> OnHealthChanged;
+        public event Action<int> OnDamaged;
+        public event Action OnDied;
+
+        private void Awake()
+        {
+            _current = _startFull ? _maxHealth : 0;
+        }
+
+        private void Update()
+        {
+            if (_invincibleTimer <= 0f)
+            {
+                return;
+            }
+
+            _invincibleTimer -= Time.deltaTime;
+            if (_invincibleTimer < 0f)
+            {
+                _invincibleTimer = 0f;
+            }
+        }
+
+        /// <summary>返回是否真的扣了血（无敌或已死时返回 false）。</summary>
+        public bool TryApplyDamage(int amount, float invincibleTime)
+        {
+            if (amount <= 0 || _current <= 0)
+            {
+                return false;
+            }
+
+            if (_invincibleTimer > 0f)
+            {
+                return false;
+            }
+
+            _current -= amount;
+            if (_current < 0)
+            {
+                _current = 0;
+            }
+
+            _invincibleTimer = invincibleTime;
+
+            if (OnDamaged != null)
+            {
+                OnDamaged(amount);
+            }
+
+            if (OnHealthChanged != null)
+            {
+                OnHealthChanged(_current, _maxHealth);
+            }
+
+            if (_current == 0)
+            {
+                if (OnDied != null)
+                {
+                    OnDied();
+                }
+            }
+
+            return true;
+        }
+
+        public void ResetToFull()
+        {
+            _current = _maxHealth;
+            _invincibleTimer = 0f;
+            if (OnHealthChanged != null)
+            {
+                OnHealthChanged(_current, _maxHealth);
+            }
+        }
+
+        public void SetMaxHealth(int maxHealth, bool resetCurrent)
+        {
+            _maxHealth = Mathf.Max(1, maxHealth);
+            if (resetCurrent)
+            {
+                ResetToFull();
+            }
+        }
+    }
+}

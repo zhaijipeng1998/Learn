@@ -11,6 +11,7 @@ namespace Wuxia.Player
         Air = 2,
         Hurt = 3,
         Dead = 4,
-        Dash = 5
+        Dash = 5,
+        Attack = 6
     }
 }

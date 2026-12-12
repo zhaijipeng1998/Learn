@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wuxia.Combat;
 using Wuxia.Core.Diagnostics;
 using Wuxia.Core.Presentation;
 
@@ -15,6 +16,9 @@ namespace Wuxia.Player
         [SerializeField] private PlayerController _controller;
         [SerializeField] private PlayerMotor _motor;
         [SerializeField] private CameraShake _cameraShake;
+        [SerializeField] private Health _health;
+        [SerializeField] private PlayerInnerPower _innerPower;
+        [SerializeField] private PlayerCombat _combat;
         [SerializeField] private Vector3 _spawnPoint = new Vector3(-10f, -2.2f, 0f);
 
         public string DebugSectionTitle
@@ -32,6 +36,21 @@ namespace Wuxia.Player
             if (_motor == null)
             {
                 _motor = GetComponent<PlayerMotor>();
+            }
+
+            if (_health == null)
+            {
+                _health = GetComponent<Health>();
+            }
+
+            if (_innerPower == null)
+            {
+                _innerPower = GetComponent<PlayerInnerPower>();
+            }
+
+            if (_combat == null)
+            {
+                _combat = GetComponent<PlayerCombat>();
             }
         }
 
@@ -85,6 +104,26 @@ namespace Wuxia.Player
                     + "    冷却  " + controller.Dash.CooldownRemaining.ToString("F2") + " s");
             }
 
+            if (_health != null)
+            {
+                GUILayout.Label("生命  " + _health.Current + " / " + _health.MaxHealth
+                    + "    受击无敌  " + FormatBool(_health.IsInvincible));
+            }
+
+            if (_innerPower != null)
+            {
+                GUILayout.Label("内力  " + _innerPower.Current.ToString("F1") + " / " + _innerPower.Max.ToString("F0")
+                    + "    脱战计时  " + _innerPower.OutOfCombatTimer.ToString("F2") + " s");
+            }
+
+            if (_combat != null)
+            {
+                string attackName = _combat.CurrentAttack != null ? _combat.CurrentAttack.DisplayName : "无";
+                GUILayout.Label("招式  " + attackName
+                    + "    阶段  " + _combat.PhaseName
+                    + "    连段  " + _combat.CompletedSegments + " / 3");
+            }
+
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("还原为资产值"))
             {
@@ -114,6 +153,25 @@ namespace Wuxia.Player
                 if (controller.Dash != null)
                 {
                     controller.Dash.NotifyHitEnemy();
+                }
+            }
+
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("内力拉满"))
+            {
+                if (_innerPower != null)
+                {
+                    _innerPower.ResetTo(_innerPower.Max);
+                }
+            }
+
+            if (GUILayout.Button("生命回满"))
+            {
+                if (_health != null)
+                {
+                    _health.ResetToFull();
                 }
             }
 

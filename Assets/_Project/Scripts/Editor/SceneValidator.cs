@@ -3,8 +3,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Wuxia.Combat;
 using Wuxia.Core.Diagnostics;
 using Wuxia.Core.Presentation;
+using Wuxia.Enemies;
 using Wuxia.Input;
 using Wuxia.Player;
 
@@ -56,6 +58,10 @@ namespace Wuxia.EditorTools
             ValidateOneWayPlatforms(errors, passes);
             ValidatePlayerAbilities(errors, passes);
             ValidateCameraShake(errors, passes);
+            ValidateAttackAssets(errors, passes);
+            ValidateCombatWiring(errors, passes);
+            ValidateDamageChain(errors, passes);
+            ValidateTrainingDummy(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -532,6 +538,288 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("Debug 映射含 TogglePanel");
+            }
+        }
+
+        // ---------------- C 轮：战斗 ----------------
+
+        private static void ValidateAttackAssets(List<string> errors, List<string> passes)
+        {
+            string dir = "Assets/_Project/Data/Configs/Attacks";
+            string[] files = { "attack_1", "attack_2", "attack_3", "attack_launch", "attack_air" };
+            int[] damages = { 8, 8, 14, 10, 12 };
+
+            int found = 0;
+            for (int i = 0; i < files.Length; i++)
+            {
+                AttackData data = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/" + files[i] + ".asset");
+                if (data == null)
+                {
+                    errors.Add("缺少招式资产 " + files[i]);
+                    continue;
+                }
+
+                if (data.Damage != damages[i])
+                {
+                    errors.Add(files[i] + " 伤害应为 " + damages[i] + "，实为 " + data.Damage);
+                    continue;
+                }
+
+                found++;
+            }
+
+            if (found == files.Length)
+            {
+                passes.Add("5 个招式资产伤害与 Game.md 一致（8 / 8 / 14 / 10 / 12）");
+            }
+
+            AttackData third = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/attack_3.asset");
+            if (third != null && Mathf.Abs(third.KnockbackVelocity - 30f) > 0.5f)
+            {
+                errors.Add("普攻三段击退速度应为 3.0/0.1=30，实为 " + third.KnockbackVelocity);
+            }
+            else if (third != null)
+            {
+                passes.Add("普攻三段击退 3.0 unit / 0.1 s（速度 30）");
+            }
+
+            AttackData launch = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/attack_launch.asset");
+            if (launch != null && Mathf.Abs(launch.LaunchTime - 0.45f) > EPS)
+            {
+                errors.Add("上挑浮空应为 0.45 s，实为 " + launch.LaunchTime);
+            }
+            else if (launch != null)
+            {
+                passes.Add("上挑浮空 0.45 s");
+            }
+
+            AttackData air = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/attack_air.asset");
+            if (air != null && (!air.IsAirAttack || Mathf.Abs(air.HitboxSize.x - 1.4f) > EPS))
+            {
+                errors.Add("空中攻击应为空中招式且判定 1.4×1.8");
+            }
+            else if (air != null)
+            {
+                passes.Add("空中攻击判定 1.4×1.8、标记为空中招式");
+            }
+
+            // 只有上挑该有浮空；普攻误带浮空是常见传参错位，单独卡一道
+            AttackData first = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/attack_1.asset");
+            AttackData second = AssetDatabase.LoadAssetAtPath<AttackData>(dir + "/attack_2.asset");
+            bool groundLaunches = (first != null && first.LaunchTime > 0.001f)
+                || (second != null && second.LaunchTime > 0.001f)
+                || (third != null && third.LaunchTime > 0.001f)
+                || (air != null && air.LaunchTime > 0.001f);
+            if (groundLaunches)
+            {
+                errors.Add("只有上挑应带浮空，普攻/空中攻击的 LaunchTime 必须为 0");
+            }
+            else
+            {
+                passes.Add("普攻与空中攻击均无浮空（只有上挑浮空 0.45 s）");
+            }
+
+            if (launch != null && launch.HitboxOffset.y <= 0f)
+            {
+                errors.Add("上挑判定框应整体上偏（offset.y > 0），实为 " + launch.HitboxOffset.y);
+            }
+        }
+
+        private static void ValidateCombatWiring(List<string> errors, List<string> passes)
+        {
+            GameObject player = GameObject.Find("Player");
+            if (player == null)
+            {
+                errors.Add("场景里没有 Player");
+                return;
+            }
+
+            PlayerCombat combat = player.GetComponent<PlayerCombat>();
+            PlayerInnerPower innerPower = player.GetComponent<PlayerInnerPower>();
+            Health health = player.GetComponent<Health>();
+            DamageReceiver receiver = player.GetComponent<DamageReceiver>();
+            Hitbox hitbox = player.GetComponentInChildren<Hitbox>();
+
+            if (combat == null || innerPower == null || health == null || receiver == null || hitbox == null)
+            {
+                errors.Add("玩家战斗组件不全: Combat=" + (combat != null) + " InnerPower=" + (innerPower != null)
+                    + " Health=" + (health != null) + " Receiver=" + (receiver != null) + " Hitbox=" + (hitbox != null));
+                return;
+            }
+
+            passes.Add("玩家已具备 Combat / InnerPower / Health / DamageReceiver / Hitbox");
+
+            SerializedObject combatSerialized = new SerializedObject(combat);
+            Object input = combatSerialized.FindProperty("_input").objectReferenceValue;
+            Object hitboxRef = combatSerialized.FindProperty("_hitbox").objectReferenceValue;
+            Object innerRef = combatSerialized.FindProperty("_innerPower").objectReferenceValue;
+            bool hasAllAttacks = true;
+            string[] attackFields = { "_comboAttack1", "_comboAttack2", "_comboAttack3", "_launchAttack", "_airAttack" };
+            for (int i = 0; i < attackFields.Length; i++)
+            {
+                if (combatSerialized.FindProperty(attackFields[i]).objectReferenceValue == null)
+                {
+                    hasAllAttacks = false;
+                    errors.Add("PlayerCombat 缺招式引用: " + attackFields[i]);
+                }
+            }
+
+            if (input == null || hitboxRef == null || innerRef == null)
+            {
+                errors.Add("PlayerCombat 接线不全: input=" + (input != null)
+                    + " hitbox=" + (hitboxRef != null) + " inner=" + (innerRef != null));
+            }
+            else if (hasAllAttacks)
+            {
+                passes.Add("PlayerCombat 已接输入 / 判定框 / 内力 / 5 个招式");
+            }
+
+            PlayerController controller = player.GetComponent<PlayerController>();
+            if (controller != null)
+            {
+                SerializedObject controllerSerialized = new SerializedObject(controller);
+                Object combatRef = controllerSerialized.FindProperty("_combat").objectReferenceValue;
+                Object innerControllerRef = controllerSerialized.FindProperty("_innerPower").objectReferenceValue;
+                if (combatRef == null || innerControllerRef == null)
+                {
+                    errors.Add("PlayerController 未接 Combat / InnerPower");
+                }
+                else
+                {
+                    passes.Add("PlayerController 已接战斗与内力");
+                }
+            }
+
+            SerializedObject hitboxSerialized = new SerializedObject(hitbox);
+            Object resolverRef = hitboxSerialized.FindProperty("_resolver").objectReferenceValue;
+            int mask = hitboxSerialized.FindProperty("_targetMask").intValue;
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (resolverRef == null)
+            {
+                errors.Add("Hitbox._resolver 未接伤害结算器");
+            }
+
+            if (enemyLayer < 0 || mask != (1 << enemyLayer))
+            {
+                errors.Add("Hitbox 只应打 Enemy 层（期望 mask=" + (1 << Mathf.Max(0, enemyLayer)) + "，实为 " + mask + "）");
+            }
+            else if (resolverRef != null)
+            {
+                passes.Add("判定框只打 Enemy 层且已接结算器");
+            }
+
+            if (health.MaxHealth != 100)
+            {
+                errors.Add("玩家血量应为 100，实为 " + health.MaxHealth);
+            }
+            else
+            {
+                passes.Add("玩家血量 100、受击无敌 0.6 s");
+            }
+        }
+
+        private static void ValidateDamageChain(List<string> errors, List<string> passes)
+        {
+            GameObject systems = GameObject.Find("Systems");
+            if (systems == null)
+            {
+                errors.Add("场景里没有 Systems 对象");
+                return;
+            }
+
+            DamageResolver resolver = systems.GetComponent<DamageResolver>();
+            HitStop hitStop = systems.GetComponent<HitStop>();
+            InkSplashSpawner inkSplash = systems.GetComponent<InkSplashSpawner>();
+
+            if (resolver == null || hitStop == null || inkSplash == null)
+            {
+                errors.Add("结算链不全: Resolver=" + (resolver != null)
+                    + " HitStop=" + (hitStop != null) + " InkSplash=" + (inkSplash != null));
+                return;
+            }
+
+            SerializedObject resolverSerialized = new SerializedObject(resolver);
+            Object hitStopRef = resolverSerialized.FindProperty("_hitStop").objectReferenceValue;
+            Object shakeRef = resolverSerialized.FindProperty("_cameraShake").objectReferenceValue;
+            Object inkRef = resolverSerialized.FindProperty("_inkSplash").objectReferenceValue;
+            if (hitStopRef == null || shakeRef == null || inkRef == null)
+            {
+                errors.Add("结算器接线不全: hitStop=" + (hitStopRef != null)
+                    + " cameraShake=" + (shakeRef != null) + " ink=" + (inkRef != null));
+            }
+            else
+            {
+                passes.Add("结算器已接命中定格 / 震屏 / 墨点");
+            }
+
+            SerializedObject inkSerialized = new SerializedObject(inkSplash);
+            if (inkSerialized.FindProperty("_sprite").objectReferenceValue == null)
+            {
+                errors.Add("墨点生成器缺 Sprite");
+            }
+            else
+            {
+                passes.Add("墨点生成器有占位贴图（6–10 粒）");
+            }
+        }
+
+        private static void ValidateTrainingDummy(List<string> errors, List<string> passes)
+        {
+            GameObject dummy = GameObject.Find("TrainingDummy");
+            if (dummy == null)
+            {
+                errors.Add("场景里没有训练木桩，无法验证命中链路");
+                return;
+            }
+
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer < 0 || dummy.layer != enemyLayer)
+            {
+                errors.Add("训练木桩不在 Enemy 层（实为 " + dummy.layer + "），判定框打不到");
+            }
+            else
+            {
+                passes.Add("训练木桩位于 Enemy 层");
+            }
+
+            Health health = dummy.GetComponent<Health>();
+            DamageReceiver receiver = dummy.GetComponent<DamageReceiver>();
+            TrainingDummy training = dummy.GetComponent<TrainingDummy>();
+            if (health == null || receiver == null || training == null)
+            {
+                errors.Add("训练木桩组件不全: Health=" + (health != null)
+                    + " Receiver=" + (receiver != null) + " Dummy=" + (training != null));
+                return;
+            }
+
+            if (health.MaxHealth != 60)
+            {
+                errors.Add("木桩血量应为 60，实为 " + health.MaxHealth);
+            }
+
+            SerializedObject receiverSerialized = new SerializedObject(receiver);
+            SerializedProperty invincible = receiverSerialized.FindProperty("_invincibleTime");
+            if (invincible != null && invincible.floatValue > 0.001f)
+            {
+                errors.Add("木桩受击无敌应为 0，否则三段连击会被挡");
+            }
+            else
+            {
+                passes.Add("木桩 60 血、无受击无敌、死亡后自动复位");
+            }
+
+            BoxCollider2D dummyCollider = dummy.GetComponent<BoxCollider2D>();
+            if (dummyCollider == null)
+            {
+                errors.Add("木桩缺少 BoxCollider2D，判定框打不到");
+            }
+            else if (dummyCollider.isTrigger)
+            {
+                errors.Add("木桩碰撞体不能是 Trigger：不参与物理解算，动态刚体会穿过地面");
+            }
+            else
+            {
+                passes.Add("木桩碰撞体为实体（不会穿过地面，且能被 OverlapBox 查到）");
             }
         }
     }

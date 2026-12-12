@@ -310,6 +310,9 @@ namespace Wuxia.EditorTools
             // 保证「从零重建」与「对已有场景升级」两条路径产物一致
             SceneUpgradeB.Apply(scene);
 
+            // C 轮能力（战斗 / 内力 / 木桩 / 结算链）同理
+            SceneUpgradeC.Apply(scene);
+
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, SCENE_PATH);
             if (!saved)

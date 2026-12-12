@@ -69,7 +69,7 @@ namespace Wuxia.EditorTools
             }
 
             Debug.Log("[BUpgrade] B 轮场景自动升级完成：单向平台 effector + 跳跃 / 冲刺 / 穿平台 / 镜头震动组件与接线。");
-            SceneValidator.ValidateAndLog();
+            // 自检统一由 CUpgradeAutoRun 触发，避免 C 轮组件尚未安装时报一批假失败
         }
     }
 }

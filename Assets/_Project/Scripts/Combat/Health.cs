@@ -89,6 +89,23 @@ namespace Wuxia.Combat
             return true;
         }
 
+        /// <summary>把当前血量直接设为指定值（死亡回滚按快照恢复用）。</summary>
+        public void RestoreHealth(int value)
+        {
+            int clamped = Mathf.Clamp(value, 0, _maxHealth);
+            if (_current == clamped)
+            {
+                return;
+            }
+
+            _current = clamped;
+            _invincibleTimer = 0f;
+            if (OnHealthChanged != null)
+            {
+                OnHealthChanged(_current, _maxHealth);
+            }
+        }
+
         public void ResetToFull()
         {
             _current = _maxHealth;

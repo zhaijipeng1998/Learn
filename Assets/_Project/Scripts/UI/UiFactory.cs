@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -70,6 +71,25 @@ namespace Wuxia.UI
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
             return text;
+        }
+
+        /// <summary>纯色按钮：无 sprite 的 Image + Text，点击走 UnityEvent。</summary>
+        public static Button CreateButton(Transform parent, string name, string label, Color background,
+            Color textColor, Action onClick)
+        {
+            Image image = CreatePanel(parent, name, background);
+            Button button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+
+            Text text = CreateText(image.transform, "Label", label, 22, textColor, TextAnchor.MiddleCenter);
+            Stretch(text.rectTransform);
+
+            if (onClick != null)
+            {
+                button.onClick.AddListener(delegate { onClick(); });
+            }
+
+            return button;
         }
 
         public static void Stretch(RectTransform rect)

@@ -324,6 +324,9 @@ namespace Wuxia.EditorTools
             // F 轮能力（BOSS / 阶段 / 血条）
             SceneUpgradeF.Apply(scene);
 
+            // G 轮能力（流程：主菜单 / 暂停 / 死亡回滚 / 结算）
+            SceneUpgradeG.Apply(scene);
+
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, SCENE_PATH);
             if (!saved)

@@ -87,6 +87,16 @@ namespace Wuxia.Player
         }
 
         /// <summary>命中回内，同时刷新脱战计时。</summary>
+        /// <summary>把内力直接设为指定值（死亡回滚按快照恢复用）。</summary>
+        public void Restore(float value)
+        {
+            _current = Mathf.Clamp(value, 0f, _max);
+            if (OnValueChanged != null)
+            {
+                OnValueChanged(_current, _max);
+            }
+        }
+
         public void Gain(float amount)
         {
             if (amount <= 0f)

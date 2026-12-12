@@ -274,6 +274,33 @@ namespace Wuxia.Skills
         }
 
         /// <summary>清空全部槽位（死亡回滚、测试用）。</summary>
+        /// <summary>按快照还原一个主动槽（等级与分支一并还原）。</summary>
+        public void RestoreActive(int slot, ActiveSkillData data, int level, int branchIndex)
+        {
+            if (slot < 0 || slot >= ACTIVE_SLOT_COUNT)
+            {
+                return;
+            }
+
+            _actives[slot] = data;
+            _activeLevels[slot] = Mathf.Clamp(level, 0, 2);
+            _activeBranches[slot] = data != null ? Mathf.Clamp(branchIndex, -1, 1) : -1;
+            Notify();
+        }
+
+        /// <summary>按快照还原一个被动槽。</summary>
+        public void RestorePassive(int slot, PassiveSkillData data, int level)
+        {
+            if (slot < 0 || slot >= PASSIVE_SLOT_COUNT)
+            {
+                return;
+            }
+
+            _passives[slot] = data;
+            _passiveLevels[slot] = Mathf.Clamp(level, 0, 1);
+            Notify();
+        }
+
         public void ResetSlots()
         {
             for (int i = 0; i < ACTIVE_SLOT_COUNT; i++)

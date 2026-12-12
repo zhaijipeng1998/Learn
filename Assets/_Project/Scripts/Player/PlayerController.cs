@@ -359,6 +359,19 @@ namespace Wuxia.Player
             _stats.CopyFrom(_config);
         }
 
+        /// <summary>复活：Dead 是不可被 TryChangeState 覆盖的终态，这里显式改写并复位。</summary>
+        public void ReviveAt(Vector3 position)
+        {
+            PlayerState previous = _state;
+            _state = PlayerState.Idle;
+            TeleportTo(position);
+
+            if (OnStateChanged != null)
+            {
+                OnStateChanged(previous, _state);
+            }
+        }
+
         public void TeleportTo(Vector3 position)
         {
             transform.position = position;

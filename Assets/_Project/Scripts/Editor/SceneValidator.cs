@@ -9,6 +9,7 @@ using Wuxia.Core.Presentation;
 using Wuxia.Enemies;
 using Wuxia.Input;
 using Wuxia.Player;
+using Wuxia.Run;
 using Wuxia.Skills;
 using Wuxia.UI;
 using Wuxia.Waves;
@@ -70,6 +71,7 @@ namespace Wuxia.EditorTools
             ValidateEnemyAssets(errors, passes);
             ValidateWaveSetup(errors, passes);
             ValidateBossSetup(errors, passes);
+            ValidateRunFlow(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -1468,6 +1470,58 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("波次控制器已接 InputReader（F4 直跳可用）");
+            }
+        }
+
+        // ---------------- G 轮：流程 ----------------
+
+        private static void ValidateRunFlow(List<string> errors, List<string> passes)
+        {
+            GameObject systems = GameObject.Find("Systems");
+            GameRunManager run = systems != null ? systems.GetComponent<GameRunManager>() : null;
+            GameFlowUI flowUi = systems != null ? systems.GetComponent<GameFlowUI>() : null;
+
+            if (run == null || flowUi == null)
+            {
+                errors.Add("Systems 上缺少流程中枢 GameRunManager 或流程界面 GameFlowUI");
+                return;
+            }
+
+            passes.Add("Systems 已挂流程中枢与流程界面（主菜单 / 暂停 / 死亡 / 结算）");
+
+            SerializedObject serialized = new SerializedObject(run);
+            string[] fields = { "_player", "_playerHealth", "_innerPower", "_slots", "_catalog",
+                "_waves", "_upgrade", "_ui", "_input" };
+            int missing = 0;
+
+            for (int i = 0; i < fields.Length; i++)
+            {
+                SerializedProperty property = serialized.FindProperty(fields[i]);
+                if (property == null || property.objectReferenceValue == null)
+                {
+                    errors.Add("流程中枢缺接线：" + fields[i]);
+                    missing++;
+                }
+            }
+
+            if (missing == 0)
+            {
+                passes.Add("流程中枢 9 项接线完整（玩家 / 血量 / 内力 / 技能槽 / 总表 / 波次 / 升级 / 界面 / 输入）");
+            }
+
+            InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(
+                "Assets/_Project/Data/Configs/game_input.inputactions");
+            InputActionMap debugMap = inputAsset != null
+                ? inputAsset.FindActionMap(InputActionNames.DEBUG_MAP, false)
+                : null;
+
+            if (debugMap == null || debugMap.FindAction(InputActionNames.PAUSE, false) == null)
+            {
+                errors.Add("Debug 映射缺少 Pause（ESC 暂停）");
+            }
+            else
+            {
+                passes.Add("Debug 映射含 Pause（ESC 暂停）");
             }
         }
     }

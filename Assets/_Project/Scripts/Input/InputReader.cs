@@ -28,6 +28,7 @@ namespace Wuxia.Input
         private InputAction _debugToggleAction;
         private InputAction _debugTriggerUpgradeAction;
         private InputAction _debugSkipBossAction;
+        private InputAction _pauseAction;
 
         private bool _isJumpPressed;
         private bool _isDropThroughPressed;
@@ -38,6 +39,7 @@ namespace Wuxia.Input
         private bool _isDebugTogglePressed;
         private bool _isDebugUpgradePressed;
         private bool _isDebugSkipBossPressed;
+        private bool _isPausePressed;
 
         /// <summary>水平输入，-1 左 / 0 静止 / +1 右。</summary>
         public float MoveX { get; private set; }
@@ -55,6 +57,7 @@ namespace Wuxia.Input
         public bool IsDebugTogglePressed { get { return _isDebugTogglePressed; } }
         public bool IsDebugUpgradePressed { get { return _isDebugUpgradePressed; } }
         public bool IsDebugBossPressed { get { return _isDebugSkipBossPressed; } }
+        public bool IsPausePressed { get { return _isPausePressed; } }
 
         public event Action OnJumpPressed;
         public event Action OnDashPressed;
@@ -89,6 +92,7 @@ namespace Wuxia.Input
             SubscribePerformed(_debugToggleAction, HandleDebugTogglePerformed);
             SubscribePerformed(_debugTriggerUpgradeAction, HandleDebugUpgradePerformed);
             SubscribePerformed(_debugSkipBossAction, HandleDebugSkipBossPerformed);
+            SubscribePerformed(_pauseAction, HandlePausePerformed);
 
             InputActionMap gameplay = _actions.FindActionMap(_gameplayMapName, false);
             if (gameplay != null)
@@ -120,6 +124,7 @@ namespace Wuxia.Input
             UnsubscribePerformed(_debugToggleAction, HandleDebugTogglePerformed);
             UnsubscribePerformed(_debugTriggerUpgradeAction, HandleDebugUpgradePerformed);
             UnsubscribePerformed(_debugSkipBossAction, HandleDebugSkipBossPerformed);
+            UnsubscribePerformed(_pauseAction, HandlePausePerformed);
 
             MoveX = 0f;
             IsJumpHeld = false;
@@ -144,6 +149,7 @@ namespace Wuxia.Input
             _isDebugTogglePressed = false;
             _isDebugUpgradePressed = false;
             _isDebugSkipBossPressed = false;
+            _isPausePressed = false;
         }
 
         private void ResolveActions()
@@ -176,6 +182,7 @@ namespace Wuxia.Input
                 _debugToggleAction = FindAction(debugMap, InputActionNames.DEBUG_TOGGLE);
                 _debugTriggerUpgradeAction = FindAction(debugMap, InputActionNames.DEBUG_TRIGGER_UPGRADE);
                 _debugSkipBossAction = FindAction(debugMap, InputActionNames.DEBUG_SKIP_BOSS);
+                _pauseAction = FindAction(debugMap, InputActionNames.PAUSE);
             }
         }
 
@@ -317,6 +324,11 @@ namespace Wuxia.Input
         private void HandleDebugSkipBossPerformed(InputAction.CallbackContext context)
         {
             _isDebugSkipBossPressed = true;
+        }
+
+        private void HandlePausePerformed(InputAction.CallbackContext context)
+        {
+            _isPausePressed = true;
         }
     }
 }

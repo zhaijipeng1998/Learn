@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -93,6 +93,18 @@
       "id": "NUM-003",
       "type": "numeric",
       "name": "BOSS 数值表：600 / 800 血（约 60 / 80 刀）、阶段 60%/25%、各招伤害与时长",
+      "confirmed": true
+    },
+    {
+      "id": "MECH-008",
+      "type": "mechanic",
+      "name": "一局流程：主菜单 / 暂停 / 死亡回滚（内存 JSON 快照）/ 通关结算",
+      "confirmed": true
+    },
+    {
+      "id": "UI-004",
+      "type": "ui",
+      "name": "流程界面：主菜单、暂停面板、死亡提示、通关结算",
       "confirmed": true
     }
   ]

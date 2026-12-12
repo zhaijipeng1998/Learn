@@ -7,6 +7,7 @@ using UnityEngine;
 using Wuxia.Combat;
 using Wuxia.Enemies;
 using Wuxia.Player;
+using Wuxia.Run;
 using Wuxia.Skills;
 using Wuxia.UI;
 using Wuxia.Waves;
@@ -113,6 +114,7 @@ namespace Wuxia.Core.Diagnostics
             }
 
             Log("[STALL] 卡在步骤：" + _currentStep + "（超过 6 秒无推进）");
+
             Finish();
         }
 
@@ -141,6 +143,21 @@ namespace Wuxia.Core.Diagnostics
             {
                 Finish();
                 yield break;
+            }
+
+            // 流程中枢会把开波挂起并停在主菜单，自动测试必须先「点开始游戏」
+            GameRunManager run = FindFirst<GameRunManager>();
+            GameFlowUI flowUi = FindFirst<GameFlowUI>();
+            Check("场景里有流程中枢", run != null);
+            Check("场景里有流程界面", flowUi != null);
+
+            if (run != null)
+            {
+                Check("进 Play 先停在主菜单", run.State == GameRunManager.RunState.Menu);
+                run.StartNewRun();
+                yield return null;
+                Check("点开始后进入游戏", run.State == GameRunManager.RunState.Playing);
+                Check("开局后时间恢复（timeScale=1）", Mathf.Approximately(Time.timeScale, 1f));
             }
 
             PlayerSkillSlots slots = player.GetComponent<PlayerSkillSlots>();
@@ -435,6 +452,56 @@ namespace Wuxia.Core.Diagnostics
                     Check("击杀后 BOSS 战结束", !waves.IsBossRunning);
                     Check("击杀后隐藏 BOSS 血条", hud == null || !hud.BossVisible);
                 }
+            }
+
+            // ---- 6. 流程与回滚 ----
+            Step("流程与回滚");
+            if (run != null)
+            {
+                Check("关卡快照已记录", run.Snapshot != null);
+
+                string json = run.Snapshot != null ? run.Snapshot.ToJson() : string.Empty;
+                Check("快照可序列化为内存 JSON（" + json.Length + " 字符）",
+                    json.Length > 20 && json.Contains("levelIndex"));
+
+                run.TogglePause();
+                Check("暂停后状态为 Paused", run.State == GameRunManager.RunState.Paused);
+                Check("暂停后时间冻结（timeScale=0）", Mathf.Approximately(Time.timeScale, 0f));
+                Check("暂停面板已弹出", flowUi != null && flowUi.IsPauseOpen);
+
+                run.Resume();
+                Check("继续后时间恢复", Mathf.Approximately(Time.timeScale, 1f)
+                    && run.State == GameRunManager.RunState.Playing);
+
+                Health playerHealth = player.GetComponent<Health>();
+                Check("能取到玩家血量", playerHealth != null);
+
+                if (playerHealth != null)
+                {
+                    // 玩家受击有 0.6 s 无敌，循环补刀直到真的打空
+                    for (int i = 0; i < 12 && !playerHealth.IsDead; i++)
+                    {
+                        playerHealth.TryApplyDamage(9999, 0f);
+                        yield return new WaitForSecondsRealtime(0.15f);
+                    }
+
+                    Check("玩家可被打死", playerHealth.IsDead);
+                    Check("阵亡后进入回滚状态", run.State == GameRunManager.RunState.Dead);
+                    Check("死亡提示已显示", flowUi != null && flowUi.IsDeathOpen);
+
+                    yield return new WaitForSecondsRealtime(3.4f);
+
+                    Check("回滚后回到游戏", run.State == GameRunManager.RunState.Playing);
+                    Check("回滚后血量按快照恢复（" + playerHealth.Current + "）", playerHealth.Current > 0);
+                    Check("回滚后从本关第 1 波重开（" + waves.StatusText + "）",
+                        waves != null && waves.StatusText.Contains("第 1/"));
+                }
+
+                run.ForceVictoryForTest();
+                yield return null;
+                Check("通关结算已显示", flowUi != null && flowUi.IsVictoryOpen);
+                Check("结算文本含用时与击杀",
+                    run.LastVictoryText.Contains("用时") && run.LastVictoryText.Contains("击杀"));
             }
 
             Finish();

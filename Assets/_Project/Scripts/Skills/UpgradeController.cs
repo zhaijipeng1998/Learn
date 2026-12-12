@@ -29,6 +29,13 @@ namespace Wuxia.Skills
         /// 强制关闭三选一（调试/自动化测试用）。面板会恢复它记录的时间缩放；
         /// 这里再兜一次 timeScale，避免任何原因导致时间停在 0。
         /// </summary>
+        /// <summary>开新一局：清空升级次数并关掉可能开着的面板。</summary>
+        public void ResetForNewRun()
+        {
+            _upgradeCount = 0;
+            ForceClose();
+        }
+
         public void ForceClose()
         {
             if (_panel != null && _panel.IsShowing)

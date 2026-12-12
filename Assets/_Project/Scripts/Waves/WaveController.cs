@@ -64,6 +64,8 @@ namespace Wuxia.Waves
         // 调试清波不应该发三选一：否则面板一弹，Time.timeScale 归零，
         // 所有靠 deltaTime 计时的东西（含 BOSS 阶段无敌）都会停住。
         private bool _suppressUpgradeOnce;
+        // 主菜单阶段不许自动开波：只有点「开始游戏」后才放行
+        private bool _holding;
         private float _delayTimer;
 
         public bool IsRunning { get { return _isRunning; } }
@@ -71,6 +73,13 @@ namespace Wuxia.Waves
         public string StatusText { get; private set; }
         public bool IsCleared { get; private set; }
         public bool IsBossRunning { get { return _bossRunning; } }
+        public int Kills { get; private set; }
+
+        /// <summary>进入某关第 1 波时触发（参数为关卡序号）。快照在这里拍。</summary>
+        public event System.Action<int> OnLevelStarted;
+
+        /// <summary>两关与两个 BOSS 全部打完时触发（通关结算）。</summary>
+        public event System.Action OnRunCleared;
         public BossBase CurrentBoss { get { return _boss; } }
 
         private void Start()
@@ -82,6 +91,11 @@ namespace Wuxia.Waves
         private void Update()
         {
             HandleDebugInput();
+
+            if (_holding)
+            {
+                return;
+            }
 
             if (_levels == null || _levels.Length == 0)
             {
@@ -178,6 +192,11 @@ namespace Wuxia.Waves
                 + " 波开始，共 " + _queue.Count + " 只（同屏上限 " + _currentWave.MaxAlive + "）");
 
             UpdateHud(level.DisplayName + " · 第 " + (waveIndex + 1) + "/" + _levelTotal + " 波");
+
+            if (waveIndex == 0 && OnLevelStarted != null)
+            {
+                OnLevelStarted(levelIndex);
+            }
         }
 
         /// <summary>开 BOSS 战：BOSS 不走波次人头，波次系统在 BOSS 存活期间暂停刷怪。</summary>
@@ -267,6 +286,88 @@ namespace Wuxia.Waves
             _delayTimer = BETWEEN_WAVE_DELAY;
         }
 
+        /// <summary>回到主菜单：清场并停住，之后必须调 BeginRun 才会重新开局。</summary>
+        public void StopAndHold()
+        {
+            ClearBattlefield();
+
+            _holding = true;
+            _isRunning = false;
+            _bossRunning = false;
+            _isWaitingUpgrade = false;
+            _pendingLevel = -1;
+            _pendingWave = -1;
+            _delayTimer = 0f;
+            UpdateHud("主菜单");
+        }
+
+        /// <summary>主菜单阶段挂起：不刷怪、不推进。</summary>
+        public void HoldStart()
+        {
+            _holding = true;
+        }
+
+        /// <summary>点「开始游戏」：清空进度，从第一关第 1 波开始。</summary>
+        public void BeginRun()
+        {
+            _holding = false;
+            Kills = 0;
+            _levelIndex = 0;
+            _waveIndex = 0;
+            _hasStarted = false;
+            _isRunning = false;
+            _bossRunning = false;
+            IsCleared = false;
+            _pendingLevel = -1;
+            _pendingWave = -1;
+            _queue.Clear();
+            _alive.Clear();
+            _delayTimer = START_DELAY;
+            UpdateHud("准备");
+        }
+
+        /// <summary>
+        /// 死亡回滚：清掉场上所有敌人与 BOSS，从指定关卡第 1 波重开。
+        /// 技能与数值由快照负责恢复，这里只管战场与波次进度。
+        /// </summary>
+        public void RestartLevel(int levelIndex)
+        {
+            ClearBattlefield();
+
+            _levelIndex = Mathf.Max(0, levelIndex);
+            _waveIndex = 0;
+            _hasStarted = true;
+            _isRunning = false;
+            _bossRunning = false;
+            _isWaitingUpgrade = false;
+            IsCleared = false;
+            _pendingLevel = _levelIndex;
+            _pendingWave = 0;
+            _delayTimer = BETWEEN_WAVE_DELAY;
+            UpdateHud("重整旗鼓");
+            Debug.Log("[Wave] 死亡回滚：从第 " + (_levelIndex + 1) + " 关第 1 波重开。");
+        }
+
+        private void ClearBattlefield()
+        {
+            for (int i = 0; i < _alive.Count; i++)
+            {
+                if (_alive[i] != null)
+                {
+                    Destroy(_alive[i].gameObject);
+                }
+            }
+
+            _alive.Clear();
+            _queue.Clear();
+
+            if (_boss != null)
+            {
+                Destroy(_boss.gameObject);
+                _boss = null;
+            }
+        }
+
         private void HandleDebugInput()
         {
             if (_input == null || !_input.IsDebugBossPressed)
@@ -334,6 +435,11 @@ namespace Wuxia.Waves
             IsCleared = true;
             Debug.Log("[Wave] 两关与两个 BOSS 全部清完，本轮通关。");
             UpdateHud("通关");
+
+            if (OnRunCleared != null)
+            {
+                OnRunCleared();
+            }
         }
 
         private void BuildQueue(WaveData wave)
@@ -458,6 +564,7 @@ namespace Wuxia.Waves
         private void HandleEnemyDied(EnemyBase enemy)
         {
             enemy.OnDied -= HandleEnemyDied;
+            Kills++;
         }
 
         private void CleanDeadEnemies()

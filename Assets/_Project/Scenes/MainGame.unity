@@ -797,6 +797,8 @@ GameObject:
   - component: {fileID: 440641239}
   - component: {fileID: 440641238}
   - component: {fileID: 440641242}
+  - component: {fileID: 440641244}
+  - component: {fileID: 440641243}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -993,6 +995,39 @@ MonoBehaviour:
     m_Bits: 512
   _enemyLayer: 10
   _groundLayer: 8
+--- !u!114 &440641243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440641231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7009799e7d0fd2243a5d13d024837354, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _player: {fileID: 777568944}
+  _playerHealth: {fileID: 777568952}
+  _innerPower: {fileID: 777568951}
+  _slots: {fileID: 777568955}
+  _catalog: {fileID: 440641241}
+  _waves: {fileID: 440641242}
+  _upgrade: {fileID: 440641238}
+  _ui: {fileID: 440641244}
+  _input: {fileID: 440641233}
+--- !u!114 &440641244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440641231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fbe315e62477744e8c5a4bdd102064e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &529882945
 GameObject:
   m_ObjectHideFlags: 0

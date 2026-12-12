@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -92,7 +92,7 @@
     {
       "id": "NUM-003",
       "type": "numeric",
-      "name": "BOSS 数值表：900 / 1200 血、阶段 60%/25%、各招伤害与时长",
+      "name": "BOSS 数值表：600 / 800 血（约 60 / 80 刀）、阶段 60%/25%、各招伤害与时长",
       "confirmed": true
     }
   ]

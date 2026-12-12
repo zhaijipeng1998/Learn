@@ -391,7 +391,7 @@ namespace Wuxia.Core.Diagnostics
                 if (boss != null && boss.Health != null)
                 {
                     int bossMax = boss.Health.MaxHealth;
-                    Check("BOSS 血量与设计一致（" + bossMax + "）", bossMax == 900 || bossMax == 1200);
+                    Check("BOSS 血量与设计一致（" + bossMax + "，应 600 或 800）", bossMax == 600 || bossMax == 800);
                     Check("BOSS 初始为一阶段", boss.PhaseIndex == 0);
 
                     // ---- 玩家攻击链路探针：层 / 受击盒 / OverlapBox / 实际扣血 ----

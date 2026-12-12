@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _kind: 1
   _displayName: "\u5C71\u95E8\u5251\u5C0A"
-  _maxHealth: 1200
+  _maxHealth: 800
   _moveSpeed: 2.2
   _size: {x: 1.5, y: 3.2}
   _color: {r: 0.101960786, g: 0.101960786, b: 0.09411765, a: 1}

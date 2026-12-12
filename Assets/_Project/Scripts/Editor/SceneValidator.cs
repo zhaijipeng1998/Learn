@@ -1347,14 +1347,14 @@ namespace Wuxia.EditorTools
                 return;
             }
 
-            if (bamboo.MaxHealth != 900 || sword.MaxHealth != 1200)
+            if (bamboo.MaxHealth != 600 || sword.MaxHealth != 800)
             {
-                errors.Add("BOSS 血量与 Game.md 不一致：竹影刀君 " + bamboo.MaxHealth
-                    + "（应 900）、山门剑尊 " + sword.MaxHealth + "（应 1200）");
+                errors.Add("BOSS 血量与设计值不一致：竹影刀君 " + bamboo.MaxHealth
+                    + "（应 600）、山门剑尊 " + sword.MaxHealth + "（应 800）");
             }
             else
             {
-                passes.Add("两个 BOSS 血量与 Game.md 一致（900 / 1200）");
+                passes.Add("两个 BOSS 血量与设计值一致（600 / 800，约 60 / 80 刀）");
             }
 
             bool phasesOk = Mathf.Abs(bamboo.Phase2Threshold - 0.6f) < 0.001f

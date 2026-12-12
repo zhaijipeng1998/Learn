@@ -62,7 +62,7 @@ namespace Wuxia.EditorTools
                 }
             }
 
-            return bamboo.MaxHealth == 900 && sword.MaxHealth == 1200
+            return bamboo.MaxHealth == 600 && sword.MaxHealth == 800
                 && Mathf.Abs(bamboo.Phase2Threshold - 0.6f) < 0.001f
                 && Mathf.Abs(sword.Phase3Threshold - 0.25f) < 0.001f
                 && bamboo.MinionData != null;
@@ -117,7 +117,8 @@ namespace Wuxia.EditorTools
 
             SetEnum(serialized, "_kind", (int)BossKind.BambooBlade);
             SetString(serialized, "_displayName", "竹影刀君");
-            SetInt(serialized, "_maxHealth", 900);
+            // 按「一刀约 10 伤害、约 60 刀打完」反算：600 血
+            SetInt(serialized, "_maxHealth", 600);
             SetFloat(serialized, "_moveSpeed", 2.6f);
             SetVector2(serialized, "_size", new Vector2(1.6f, 3f));
             SetColor(serialized, "_color", new Color32(0x1A, 0x1A, 0x18, 0xFF));
@@ -178,7 +179,8 @@ namespace Wuxia.EditorTools
 
             SetEnum(serialized, "_kind", (int)BossKind.MountainSword);
             SetString(serialized, "_displayName", "山门剑尊");
-            SetInt(serialized, "_maxHealth", 1200);
+            // 第二关按同一比例放大（约 80 刀）
+            SetInt(serialized, "_maxHealth", 800);
             SetFloat(serialized, "_moveSpeed", 2.2f);
             SetVector2(serialized, "_size", new Vector2(1.5f, 3.2f));
             SetColor(serialized, "_color", new Color32(0x1A, 0x1A, 0x18, 0xFF));

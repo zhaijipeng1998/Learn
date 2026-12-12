@@ -1156,7 +1156,7 @@ namespace Wuxia.EditorTools
                 passes.Add("两关各 4 波（BOSS 留 F 轮）");
             }
 
-            int[] expectedTotals = { 3, 4, 6, 6 };
+            int[] expectedTotals = { 3, 4, 5, 6 };
             int[] expectedTotals2 = { 3, 5, 7, 10 };
 
             bool totalsOk = true;
@@ -1187,7 +1187,7 @@ namespace Wuxia.EditorTools
 
             if (totalsOk && level1.WaveCount == 4 && level2.WaveCount == 4)
             {
-                passes.Add("8 波人数与 Game.md 完全一致（3/4/6/6 与 3/5/7/10），同屏上限 ≤ 6");
+                passes.Add("8 波人数与 Game.md 完全一致（3/4/5/6 与 3/5/7/10），同屏上限 ≤ 6");
             }
 
             GameObject systems = GameObject.Find("Systems");

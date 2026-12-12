@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7719cfa09775c1244b9323429517a9e6, type: 3}
+  m_Name: enemy_shield
+  m_EditorClassIdentifier: 
+  _kind: 1
+  _displayName: "\u94C1\u536B"
+  _maxHealth: 90
+  _moveSpeed: 1.8
+  _size: {x: 1, y: 1.9}
+  _color: {r: 0.101960786, g: 0.101960786, b: 0.09411765, a: 1}
+  _layer: 0
+  _attackDamage: 15
+  _attackWindup: 0.6
+  _attackRecover: 0.45
+  _attackRange: 1.2
+  _attackBox: {x: 1.5, y: 1.7}
+  _attackCooldown: 1
+  _projectileInterval: 0.2
+  _projectileSpeed: 1
+  _projectileDamage: 0
+  _telegraphTime: 0
+  _shieldFrontReduction: 0.7
+  _zoneDps: 0
+  _zoneRadius: 1.6
+  _zoneDuration: 4
+  _zoneInterval: 3
+  _detectRange: 12
+  _jumpCooldown: 2.2

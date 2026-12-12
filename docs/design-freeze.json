@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -63,6 +63,24 @@
       "id": "UI-003",
       "type": "ui",
       "name": "升级三选一面板（暂停 + 三张卡）",
+      "confirmed": true
+    },
+    {
+      "id": "MECH-005",
+      "type": "mechanic",
+      "name": "敌人行为框架：6 种敌人（刀客/铁卫/镖师/剑侍/弓手/阵师）与分层 AI",
+      "confirmed": true
+    },
+    {
+      "id": "MECH-006",
+      "type": "mechanic",
+      "name": "波次系统：2 关 × 4 波、分批刷 + 同屏上限 5、清波接三选一",
+      "confirmed": true
+    },
+    {
+      "id": "NUM-002",
+      "type": "numeric",
+      "name": "敌人数值表：血量/移速/伤害/减伤/阵法 DPS",
       "confirmed": true
     }
   ]

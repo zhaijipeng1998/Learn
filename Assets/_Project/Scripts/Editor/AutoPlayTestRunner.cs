@@ -73,6 +73,15 @@ namespace Wuxia.EditorTools
                 EditorSceneManager.SaveScene(scene);
             }
 
+            // 关键：先把场景升到最新一轮（E 内含 D/C/B），否则测试会跑在旧场景上
+            bool upgraded = SceneUpgradeE.Apply(scene);
+            if (upgraded)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log("[AutoTest] 进 Play 前已补齐场景升级。");
+            }
+
             File.WriteAllText(Path.Combine(ProjectRoot, RUN_FILE), "run");
 
             _deadline = EditorApplication.timeSinceStartup + TIMEOUT_SECONDS;

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0d877c45af817045b832520f19c776f, type: 3}
+  m_Name: level_2
+  m_EditorClassIdentifier: 
+  _displayName: "\u7B2C\u4E8C\u5173 \xB7 \u5C71\u95E8"
+  _waves:
+  - {fileID: 11400000, guid: d0edc1a26af363744878c62c546ad756, type: 2}
+  - {fileID: 11400000, guid: 82f75ad3a7628e44d85ab34706547bce, type: 2}
+  - {fileID: 11400000, guid: 56a1641ce7489714e8363dbaa64ef656, type: 2}
+  - {fileID: 11400000, guid: 62da083986f548842b4ff865459ca6dd, type: 2}

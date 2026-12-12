@@ -796,6 +796,7 @@ GameObject:
   - component: {fileID: 440641240}
   - component: {fileID: 440641239}
   - component: {fileID: 440641238}
+  - component: {fileID: 440641242}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -968,6 +969,29 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7e605ee537bb7604ab744c178c7caa78, type: 2}
   - {fileID: 11400000, guid: 1be6521d045b52840904701354357b7c, type: 2}
   - {fileID: 11400000, guid: 9b61b22dc5ed3284da7a25a45a8a20ee, type: 2}
+--- !u!114 &440641242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440641231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30408add4054c174d97de5b6ebe2373a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _levels:
+  - {fileID: 11400000, guid: 7bdba50bf8fe96f4b8c453116239d1d4, type: 2}
+  - {fileID: 11400000, guid: f6823910bb370c349922ea3acc4e060d, type: 2}
+  _resolver: {fileID: 440641235}
+  _hud: {fileID: 777568958}
+  _upgradeController: {fileID: 440641238}
+  _playerMask:
+    serializedVersion: 2
+    m_Bits: 512
+  _enemyLayer: 10
+  _groundLayer: 8
 --- !u!1 &529882945
 GameObject:
   m_ObjectHideFlags: 0

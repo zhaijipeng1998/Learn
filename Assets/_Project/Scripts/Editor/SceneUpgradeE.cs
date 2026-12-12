@@ -98,43 +98,47 @@ namespace Wuxia.EditorTools
 
             // 刀客：地面 / 40 血 / 3.5 速 / 冲锋前摇 0.5 s / 伤害 12
             result[0] = EnsureEnemy("enemy_saber", EnemyKind.Saber, "刀客", EnemyLayerKind.Ground,
-                40, 3.5f, new Vector2(0.85f, 1.7f), 12, 0.5f, 0.35f, 1.2f, new Vector2(1.4f, 1.6f), 0.8f,
-                0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+                maxHealth: 40, moveSpeed: 3.5f, size: new Vector2(0.85f, 1.7f), color: new Color32(0x4A, 0x4A, 0x48, 0xFF),
+                attackDamage: 12, windup: 0.5f, recover: 0.35f, attackRange: 1.2f,
+                attackBox: new Vector2(1.4f, 1.6f), attackCooldown: 0.8f);
 
             // 铁卫：地面 / 90 血 / 1.8 速 / 伤害 15 / 正面减伤 70%
             result[1] = EnsureEnemy("enemy_shield", EnemyKind.Shield, "铁卫", EnemyLayerKind.Ground,
-                90, 1.8f, new Vector2(1f, 1.9f), 15, 0.6f, 0.45f, 1.2f, new Vector2(1.5f, 1.7f), 1f,
-                0f, 0f, 0f, 0.7f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+                maxHealth: 90, moveSpeed: 1.8f, size: new Vector2(1f, 1.9f), color: new Color32(0x1A, 0x1A, 0x18, 0xFF),
+                attackDamage: 15, windup: 0.6f, recover: 0.45f, attackRange: 1.2f,
+                attackBox: new Vector2(1.5f, 1.7f), attackCooldown: 1f, shieldReduction: 0.7f);
 
             // 镖师：中层 / 30 血 / 站桩 / 每 1.8 s 一镖 / 伤害 8
             result[2] = EnsureEnemy("enemy_dart", EnemyKind.Dart, "镖师", EnemyLayerKind.Mid,
-                30, 0f, new Vector2(0.75f, 1.5f), 0, 0f, 0.3f, 1.2f, new Vector2(1.2f, 1.5f), 0.8f,
-                1.8f, 12f, 8, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+                maxHealth: 30, moveSpeed: 0f, size: new Vector2(0.75f, 1.5f), color: new Color32(0x4A, 0x4A, 0x48, 0xFF),
+                projectileInterval: 1.8f, projectileSpeed: 12f, projectileDamage: 8);
 
             // 剑侍：全层 / 35 血 / 4.0 速 / 伤害 10 / 唯一跨层
             result[3] = EnsureEnemy("enemy_swordsman", EnemyKind.Swordsman, "剑侍", EnemyLayerKind.All,
-                35, 4f, new Vector2(0.8f, 1.7f), 10, 0.35f, 0.3f, 1.2f, new Vector2(1.3f, 1.6f), 0.6f,
-                0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+                maxHealth: 35, moveSpeed: 4f, size: new Vector2(0.8f, 1.7f), color: new Color32(0x1A, 0x1A, 0x18, 0xFF),
+                attackDamage: 10, windup: 0.35f, recover: 0.3f, attackRange: 1.2f,
+                attackBox: new Vector2(1.3f, 1.6f), attackCooldown: 0.6f);
 
             // 弓手：上层 / 25 血 / 站桩 / 预警 0.8 s / 箭雨伤害 10
             result[4] = EnsureEnemy("enemy_archer", EnemyKind.Archer, "弓手", EnemyLayerKind.Upper,
-                25, 0f, new Vector2(0.7f, 1.4f), 0, 0f, 0.3f, 1.2f, new Vector2(1.1f, 1.4f), 0.8f,
-                2.4f, 0f, 10, 0.8f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+                maxHealth: 25, moveSpeed: 0f, size: new Vector2(0.7f, 1.4f), color: new Color32(0x4A, 0x4A, 0x48, 0xFF),
+                projectileInterval: 2.4f, projectileDamage: 10, telegraph: 0.8f);
 
             // 阵师：地面 / 70 血 / 2.0 速 / 阵内 6 点每秒
             result[5] = EnsureEnemy("enemy_array_master", EnemyKind.ArrayMaster, "阵师", EnemyLayerKind.Ground,
-                70, 2f, new Vector2(0.9f, 1.8f), 0, 0f, 0.3f, 1.2f, new Vector2(1.2f, 1.7f), 0.8f,
-                0f, 0f, 0, 0f, 6f, 1.6f, 4f, 3f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+                maxHealth: 70, moveSpeed: 2f, size: new Vector2(0.9f, 1.8f), color: new Color32(0x1A, 0x1A, 0x18, 0xFF),
+                zoneDps: 6f, zoneRadius: 1.6f, zoneDuration: 4f, zoneInterval: 3f);
 
             return result;
         }
 
         private static EnemyData EnsureEnemy(string fileName, EnemyKind kind, string displayName, EnemyLayerKind layer,
-            int maxHealth, float moveSpeed, Vector2 size, int attackDamage, float windup, float recover,
-            float attackRange, Vector2 attackBox, float attackCooldown,
-            float projectileInterval, float projectileSpeed, int projectileDamage, float telegraph,
-            float shieldReduction, float zoneDps, float zoneRadius, float zoneDuration, float zoneInterval,
-            Color color)
+            int maxHealth, float moveSpeed, Vector2 size, Color color,
+            int attackDamage = 0, float windup = 0f, float recover = 0.3f, float attackRange = 1.2f,
+            Vector2 attackBox = default(Vector2), float attackCooldown = 0.8f,
+            float projectileInterval = 0f, float projectileSpeed = 0f, int projectileDamage = 0, float telegraph = 0f,
+            float shieldReduction = 0f, float zoneDps = 0f, float zoneRadius = 1.6f,
+            float zoneDuration = 4f, float zoneInterval = 3f)
         {
             string path = ENEMY_DIR + "/" + fileName + ".asset";
             EnemyData data = AssetDatabase.LoadAssetAtPath<EnemyData>(path);
@@ -142,6 +146,11 @@ namespace Wuxia.EditorTools
             {
                 data = ScriptableObject.CreateInstance<EnemyData>();
                 AssetDatabase.CreateAsset(data, path);
+            }
+
+            if (attackBox == Vector2.zero)
+            {
+                attackBox = new Vector2(1.4f, 1.6f);
             }
 
             SerializedObject serialized = new SerializedObject(data);

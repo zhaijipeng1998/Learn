@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7719cfa09775c1244b9323429517a9e6, type: 3}
+  m_Name: enemy_archer
+  m_EditorClassIdentifier: 
+  _kind: 4
+  _displayName: "\u5F13\u624B"
+  _maxHealth: 25
+  _moveSpeed: 0
+  _size: {x: 0.7, y: 1.4}
+  _color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 1}
+  _layer: 2
+  _attackDamage: 0
+  _attackWindup: 0
+  _attackRecover: 0.3
+  _attackRange: 1.2
+  _attackBox: {x: 1.4, y: 1.6}
+  _attackCooldown: 0.8
+  _projectileInterval: 2.4
+  _projectileSpeed: 1
+  _projectileDamage: 10
+  _telegraphTime: 0.8
+  _shieldFrontReduction: 0
+  _zoneDps: 0
+  _zoneRadius: 1.6
+  _zoneDuration: 4
+  _zoneInterval: 3
+  _detectRange: 12
+  _jumpCooldown: 2.2

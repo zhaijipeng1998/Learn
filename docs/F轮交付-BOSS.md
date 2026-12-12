@@ -2,7 +2,7 @@
 
 交付时间：2026-12-12
 存档：提交见 `git log`，标签 `save-009`
-验证：静态自检 **72 项全过**、运行时断言 **60 项全过**、编译 **0 error CS**、工程自检 **0 错误 0 警告**（需求覆盖率 15/15）
+验证：静态自检 **72 项全过**、运行时断言 **65 项全过**、编译 **0 error CS**、工程自检 **0 错误 0 警告**（需求覆盖率 15/15）
 
 ---
 
@@ -58,6 +58,16 @@
 | 不适用 | 当前关没有 BOSS（`LevelData.HasBoss == false`）时只打一条警告，不做任何破坏性操作 |
 | 接线 | `WaveController._input` 指向 Systems 上的 `InputReader`（全局仍然只有 InputReader 读输入） |
 
+## 二·补 BOSS 血条加实数显示（诊断后新增）
+
+现象：玩家反馈「BOSS 血量不随攻击减少」。
+实测结论：扣血链路与血条刷新都正常（900 → 870，血条 1.000 → 0.967），
+真正原因是**视觉分辨率不够**：900 血、普攻 8/8/14，一刀只掉 0.9%–1.6%，
+在 780 px 的血条上只有 7–12 px，肉眼几乎看不出。
+
+处置：血条内叠加「当前 / 上限」数字（如 `870 / 900`），每次命中都能读到变化；
+`BossBase` 改为下发实数（`SetBossHealth(current, max)`），并暴露 `BossFillAmount` 供断言。
+
 ## 三、流程接线
 
 ```
@@ -91,6 +101,11 @@ OK   波次控制器已接 InputReader（F4 直跳可用）
 ```
 PASS 清波后时间未停（timeScale=1.00）
 PASS F4 直跳能开启 BOSS 战
+PASS BOSS 在 Enemy 层（实际 10，期望 10）
+PASS BOSS 身上有受击盒 DamageReceiver
+PASS 判定框（OverlapBox 打 Enemy 层）能查到 BOSS
+PASS 玩家伤害能扣 BOSS 血（900 → 870）
+PASS BOSS 血条随伤害下降（1.000 → 0.967）
 PASS 场上有 BOSS
 PASS BOSS 血条已显示
 PASS BOSS 血量与设计一致（900）

@@ -394,6 +394,35 @@ namespace Wuxia.Core.Diagnostics
                     Check("BOSS 血量与设计一致（" + bossMax + "）", bossMax == 900 || bossMax == 1200);
                     Check("BOSS 初始为一阶段", boss.PhaseIndex == 0);
 
+                    // ---- 玩家攻击链路探针：层 / 受击盒 / OverlapBox / 实际扣血 ----
+                    int enemyLayer = LayerMask.NameToLayer("Enemy");
+                    Check("BOSS 在 Enemy 层（实际 " + boss.gameObject.layer + "，期望 " + enemyLayer + "）",
+                        boss.gameObject.layer == enemyLayer);
+
+                    DamageReceiver bossReceiver = boss.GetComponent<DamageReceiver>();
+                    Check("BOSS 身上有受击盒 DamageReceiver", bossReceiver != null);
+
+                    Collider2D found = Physics2D.OverlapBox(boss.transform.position,
+                        new Vector2(2f, 2f), 0f, 1 << Mathf.Max(0, enemyLayer));
+                    Check("判定框（OverlapBox 打 Enemy 层）能查到 BOSS", found != null);
+
+                    float fillBeforeProbe = hud != null ? hud.BossFillAmount : -1f;
+                    int beforeProbe = boss.Health.Current;
+                    DamageInfo probe = new DamageInfo();
+                    probe.Amount = 30;
+                    probe.Facing = 1;
+                    probe.HitPoint = boss.transform.position;
+                    probe.SourcePosition = boss.transform.position - new Vector3(2f, 0f, 0f);
+                    bool probeApplied = bossReceiver != null ? bossReceiver.ApplyDamage(probe) : false;
+                    Check("玩家伤害能扣 BOSS 血（" + beforeProbe + " → " + boss.Health.Current + "）",
+                        probeApplied && boss.Health.Current < beforeProbe);
+                    Check("BOSS 血条随伤害下降（" + fillBeforeProbe.ToString("F3") + " → "
+                        + (hud != null ? hud.BossFillAmount.ToString("F3") : "?") + "）",
+                        hud != null && hud.BossFillAmount < fillBeforeProbe);
+
+                    // 受击盒有 0.08 s 无敌，等它过去再打下一发，否则会被吞掉
+                    yield return new WaitForSecondsRealtime(0.15f);
+
                     boss.Health.TryApplyDamage(Mathf.RoundToInt(bossMax * 0.45f), 0.05f);
                     yield return null;
                     Check("掉到 55% 后进入二阶段", boss.PhaseIndex == 1);

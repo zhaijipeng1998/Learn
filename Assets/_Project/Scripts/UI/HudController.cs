@@ -34,6 +34,7 @@ namespace Wuxia.UI
         private Image _bossFill;
         private Text _bossName;
         private Text _bossPhase;
+        private Text _bossHealthLabel;
 
         private int _lastHealth = -999;
         private int _lastInner = -999;
@@ -109,13 +110,30 @@ namespace Wuxia.UI
                 _bossPhase.text = "一阶段";
                 _bossPhase.gameObject.SetActive(true);
             }
+
+            if (_bossHealthLabel != null)
+            {
+                _bossHealthLabel.text = "";
+            }
         }
 
-        public void SetBossHealth(float ratio)
+        /// <summary>BOSS 血条当前填充量（0~1，测试/调试用）。</summary>
+        public float BossFillAmount { get { return _bossFill != null ? _bossFill.fillAmount : -1f; } }
+
+        /// <summary>
+        /// 传实数而不是比例：BOSS 血量高、单刀伤害低，只靠条形长度很难看出在掉血，
+        /// 必须把「当前 / 上限」显示出来，玩家才知道自己在推进。
+        /// </summary>
+        public void SetBossHealth(int current, int max)
         {
             if (_bossFill != null)
             {
-                _bossFill.fillAmount = Mathf.Clamp01(ratio);
+                _bossFill.fillAmount = max > 0 ? Mathf.Clamp01((float)current / max) : 0f;
+            }
+
+            if (_bossHealthLabel != null)
+            {
+                _bossHealthLabel.text = current + " / " + max;
             }
         }
 
@@ -273,6 +291,10 @@ namespace Wuxia.UI
             _bossFill.fillMethod = Image.FillMethod.Horizontal;
             _bossFill.fillAmount = 1f;
             _bossFill.raycastTarget = false;
+
+            _bossHealthLabel = UiFactory.CreateText(_bossBg.transform, "BossHealthLabel", "900 / 900", 15,
+                UiFactory.Paper, TextAnchor.MiddleCenter);
+            UiFactory.Stretch(_bossHealthLabel.rectTransform);
 
             _bossPhase = UiFactory.CreateText(root, "BossPhase", "", 18, UiFactory.Vermilion, TextAnchor.MiddleLeft);
             UiFactory.Anchor(_bossPhase.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),

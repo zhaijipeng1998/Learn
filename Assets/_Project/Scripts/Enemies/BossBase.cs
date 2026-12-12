@@ -55,7 +55,7 @@ namespace Wuxia.Enemies
             if (_hud != null)
             {
                 _hud.ShowBoss(data.DisplayName);
-                _hud.SetBossHealth(1f);
+                _hud.SetBossHealth(data.MaxHealth, data.MaxHealth);
                 _hud.SetBossPhase(PhaseName(0));
             }
 
@@ -111,7 +111,7 @@ namespace Wuxia.Enemies
             float ratio = max > 0 ? (float)current / max : 0f;
             if (_hud != null)
             {
-                _hud.SetBossHealth(ratio);
+                _hud.SetBossHealth(current, max);
             }
 
             int target = 0;

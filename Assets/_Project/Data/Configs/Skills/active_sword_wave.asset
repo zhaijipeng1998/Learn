@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cf0775fe6e926c4dbb808d99d1f68df, type: 3}
+  m_Name: active_sword_wave
+  m_EditorClassIdentifier: 
+  _skillId: active_sword_wave
+  _displayName: "\u5251\u6C14"
+  _description: "\u53D1\u51FA\u4E00\u9053\u5251\u6C14\uFF0C\u901F\u5EA6 18\u3001\u5C04\u7A0B
+    9\u3002\u6D88\u8017 25 \u5185\u529B\u3002"
+  _icon: {fileID: 0}
+  _effect: 1
+  _innerPowerCost: 25
+  _damage: 20
+  _hitStop: 0.05
+  _distance: 0
+  _speed: 18
+  _range: 9
+  _duration: 0.1
+  _interval: 0.2
+  _radius: 1
+  _hitboxSize: {x: 0.8, y: 0.5}
+  _launchTime: 0
+  _knockback: 0
+  _invincibleTime: 0
+  _heal: 0
+  _damageReduction: 0
+  _branches:
+  - _branchId: a
+    _name: "\u4E09\u8FDE"
+    _description: "\u4E00\u6B21\u53D1\u4E09\u9053\u5251\u6C14\uFF08\u6247\u5F62\uFF09\u3002"
+    _damageMultiplier: 1
+    _rangeMultiplier: 1
+    _effectMultiplier: 1
+    _costMultiplier: 1
+    _extraHits: 0
+    _extraProjectiles: 2
+    _pierce: 0
+  - _branchId: b
+    _name: "\u8D2F\u77F3"
+    _description: "\u5251\u6C14\u53EF\u7A7F\u900F\u591A\u4E2A\u654C\u4EBA\u3002"
+    _damageMultiplier: 1
+    _rangeMultiplier: 1
+    _effectMultiplier: 1
+    _costMultiplier: 1
+    _extraHits: 0
+    _extraProjectiles: 0
+    _pierce: 1

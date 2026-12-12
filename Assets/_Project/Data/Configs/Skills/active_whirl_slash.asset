@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cf0775fe6e926c4dbb808d99d1f68df, type: 3}
+  m_Name: active_whirl_slash
+  m_EditorClassIdentifier: 
+  _skillId: active_whirl_slash
+  _displayName: "\u65CB\u65A9"
+  _description: "\u539F\u5730\u65CB\u8F6C 0.8 s\uFF0C\u6BCF 0.2 s \u4E00\u6BB5\uFF0C\u5171
+    4 \u6BB5\u3002\u6D88\u8017 30 \u5185\u529B\u3002"
+  _icon: {fileID: 0}
+  _effect: 3
+  _innerPowerCost: 30
+  _damage: 12
+  _hitStop: 0.05
+  _distance: 0
+  _speed: 0.1
+  _range: 0.5
+  _duration: 0.8
+  _interval: 0.2
+  _radius: 1.2
+  _hitboxSize: {x: 1.2, y: 1.2}
+  _launchTime: 0
+  _knockback: 0
+  _invincibleTime: 0
+  _heal: 0
+  _damageReduction: 0
+  _branches:
+  - _branchId: a
+    _name: "\u72C2\u98CE"
+    _description: "\u6BB5\u6570 4 \u2192 6 \u6BB5\u3002"
+    _damageMultiplier: 1
+    _rangeMultiplier: 1
+    _effectMultiplier: 1
+    _costMultiplier: 1
+    _extraHits: 2
+    _extraProjectiles: 0
+    _pierce: 0
+  - _branchId: b
+    _name: "\u91CD\u5203"
+    _description: "\u6BCF\u6BB5\u4F24\u5BB3\u63D0\u9AD8\u5230 18\uFF08\xD71.5\uFF09\u3002"
+    _damageMultiplier: 1.5
+    _rangeMultiplier: 1
+    _effectMultiplier: 1
+    _costMultiplier: 1
+    _extraHits: 0
+    _extraProjectiles: 0
+    _pierce: 0

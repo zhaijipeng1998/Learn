@@ -302,22 +302,6 @@ namespace Wuxia.Player
                 return;
             }
 
-            // 技能释放：释放中则锁住常规移动，只让技能推进（重力仍生效，避免悬空）
-            if (_skillCaster != null)
-            {
-                _skillCaster.Tick(deltaTime, _facing);
-                if (_skillCaster.IsCasting)
-                {
-                    TryChangeState(PlayerState.Cast);
-                    if (_motor != null)
-                    {
-                        _motor.TickGravity(deltaTime);
-                    }
-
-                    return;
-                }
-            }
-
             bool isGrounded = _motor != null && _motor.IsGrounded;
             PlayerState next;
             if (!isGrounded)

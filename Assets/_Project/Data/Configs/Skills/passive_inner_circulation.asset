@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9abf9368c3bd1e43ba4c3d03943c1b3, type: 3}
+  m_Name: passive_inner_circulation
+  m_EditorClassIdentifier: 
+  _skillId: passive_inner_circulation
+  _displayName: "\u5185\u529B\u5468\u5929"
+  _description: "\u547D\u4E2D\u56DE\u5185 +4\u3002"
+  _icon: {fileID: 0}
+  _effect: 0
+  _primaryValue: 4
+  _secondaryValue: 0
+  _tierName: "\u5468\u5929\u8FD0\u8F6C"
+  _tierDescription: "\u547D\u4E2D\u56DE\u5185\u63D0\u5347\u5230 +8\u3002"
+  _tierPrimaryValue: 8
+  _tierSecondaryValue: 0

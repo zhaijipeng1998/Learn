@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cf0775fe6e926c4dbb808d99d1f68df, type: 3}
+  m_Name: active_blink_step
+  m_EditorClassIdentifier: 
+  _skillId: active_blink_step
+  _displayName: "\u9635\u6B65"
+  _description: "\u77AC\u79FB 4 unit \u7A7F\u4EBA\uFF0C\u671F\u95F4\u65E0\u654C 0.25
+    s\u3002\u6D88\u8017 15 \u5185\u529B\u3002"
+  _icon: {fileID: 0}
+  _effect: 2
+  _innerPowerCost: 15
+  _damage: 10
+  _hitStop: 0.05
+  _distance: 4
+  _speed: 0.1
+  _range: 0.5
+  _duration: 0.1
+  _interval: 0.2
+  _radius: 1
+  _hitboxSize: {x: 0.8, y: 0.5}
+  _launchTime: 0
+  _knockback: 0
+  _invincibleTime: 0.25
+  _heal: 0
+  _damageReduction: 0
+  _branches:
+  - _branchId: a
+    _name: "\u65A9\u5F71"
+    _description: "\u7A7F\u8FC7\u7684\u654C\u4EBA\u53D7\u5230\u53CC\u500D\u4F24\u5BB3\uFF08\xD72\uFF09\u3002"
+    _damageMultiplier: 2
+    _rangeMultiplier: 1
+    _effectMultiplier: 1
+    _costMultiplier: 1
+    _extraHits: 0
+    _extraProjectiles: 0
+    _pierce: 0
+  - _branchId: b
+    _name: "\u7559\u5F71"
+    _description: "\u65E0\u654C\u65F6\u95F4 0.25 \u2192 0.45 s\u3002"
+    _damageMultiplier: 1
+    _rangeMultiplier: 1
+    _effectMultiplier: 1.8
+    _costMultiplier: 1
+    _extraHits: 0
+    _extraProjectiles: 0
+    _pierce: 0

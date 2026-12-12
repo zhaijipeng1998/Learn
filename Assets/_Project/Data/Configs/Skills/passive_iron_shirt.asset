@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9abf9368c3bd1e43ba4c3d03943c1b3, type: 3}
+  m_Name: passive_iron_shirt
+  m_EditorClassIdentifier: 
+  _skillId: passive_iron_shirt
+  _displayName: "\u94C1\u5E03\u886B"
+  _description: "\u53D7\u51FB\u540E 0.8 s \u5185\u53D7\u4F24 \u221240%\u3002"
+  _icon: {fileID: 0}
+  _effect: 1
+  _primaryValue: 0.4
+  _secondaryValue: 0.8
+  _tierName: "\u91D1\u949F\u7F69"
+  _tierDescription: "\u51CF\u4F24 \u221250%\uFF0C\u6301\u7EED 1.2 s\u3002"
+  _tierPrimaryValue: 0.5
+  _tierSecondaryValue: 1.2

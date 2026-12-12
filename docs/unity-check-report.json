@@ -30,7 +30,7 @@
     {
       "level": "info",
       "check": "metaPairing",
-      "message": "48 个文件与 26 个目录的元数据配对完整",
+      "message": "90 个文件与 27 个目录的元数据配对完整",
       "path": "",
       "hint": "",
       "files": []
@@ -38,7 +38,7 @@
     {
       "level": "info",
       "check": "guidUnique",
-      "message": "74 个 GUID 全部唯一",
+      "message": "117 个 GUID 全部唯一",
       "path": "",
       "hint": "",
       "files": []
@@ -62,7 +62,7 @@
     {
       "level": "info",
       "check": "csharp",
-      "message": "检查了 34 个 C# 脚本",
+      "message": "检查了 64 个 C# 脚本",
       "path": "",
       "hint": "",
       "files": []
@@ -70,7 +70,7 @@
     {
       "level": "info",
       "check": "danglingGuids",
-      "message": "55 个被引用的 GUID 全部可在 Assets 中解析",
+      "message": "77 个被引用的 GUID 全部可在 Assets 中解析",
       "path": "",
       "hint": "",
       "files": []
@@ -86,7 +86,7 @@
     {
       "level": "info",
       "check": "traceability",
-      "message": "冻结条目 7 个（已确认 7），工程引用覆盖率 7/7 = 100%",
+      "message": "冻结条目 10 个（已确认 10），工程引用覆盖率 10/10 = 100%",
       "path": "E:\\GameStudy\\WuxiaRogue\\docs\\design-freeze.json",
       "hint": "",
       "files": []

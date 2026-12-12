@@ -9,6 +9,7 @@ using Wuxia.Enemies;
 using Wuxia.Player;
 using Wuxia.Skills;
 using Wuxia.UI;
+using Wuxia.Waves;
 
 namespace Wuxia.Core.Diagnostics
 {
@@ -304,6 +305,29 @@ namespace Wuxia.Core.Diagnostics
             Check("关闭面板后时间恢复", Time.timeScale > 0.5f);
 
             Check("HUD 已构建（能取到组件且场景内有 Canvas）", hud != null && FindFirst<Canvas>() != null);
+
+            // ---- 4. 波次与敌人 ----
+            Step("波次与敌人");
+            WaveController waves = FindFirst<WaveController>();
+            Check("场景里有波次控制器", waves != null);
+
+            if (waves != null)
+            {
+                yield return new WaitForSecondsRealtime(4.5f);
+                Check("开波后场上有敌人（" + waves.AliveCount + " 只）", waves.AliveCount > 0);
+                Check("HUD 显示了波次文本（" + waves.StatusText + "）", !string.IsNullOrEmpty(waves.StatusText));
+
+                EnemyBase enemy = FindFirst<EnemyBase>();
+                Check("能取到场上敌人对象", enemy != null);
+                if (enemy != null && enemy.Health != null)
+                {
+                    int healthBefore = enemy.Health.Current;
+                    enemy.Health.TryApplyDamage(9999, 0f);
+                    yield return null;
+                    Check("敌人可被击杀（" + healthBefore + " → " + enemy.Health.Current + "）",
+                        enemy.IsDead || enemy.Health.Current <= 0);
+                }
+            }
 
             Finish();
         }

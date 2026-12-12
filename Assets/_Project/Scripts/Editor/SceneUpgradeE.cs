@@ -1,0 +1,406 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Wuxia.Combat;
+using Wuxia.Enemies;
+using Wuxia.Skills;
+using Wuxia.UI;
+using Wuxia.Waves;
+
+namespace Wuxia.EditorTools
+{
+    /// <summary>
+    /// E 轮场景升级：建 6 个敌人资产、8 个波次资产、2 个关卡资产，
+    /// 给 Systems 装波次控制器并接线。数值全部照 Game.md 四节「敌人与关卡」。
+    /// 幂等：资产缺了才建，数值每次按表覆盖。
+    /// @trace MECH-005, MECH-006
+    /// </summary>
+    public static class SceneUpgradeE
+    {
+        private const string SCENE_PATH = "Assets/_Project/Scenes/MainGame.unity";
+        private const string ENEMY_DIR = "Assets/_Project/Data/Configs/Enemies";
+        private const string WAVE_DIR = "Assets/_Project/Data/Configs/Waves";
+        private const string SYSTEMS = "Systems";
+        private const string PLAYER = "Player";
+        private const string LAYER_ENEMY = "Enemy";
+        private const string LAYER_PLAYER = "Player";
+        private const string LAYER_GROUND = "Ground";
+
+        public static string ScenePath { get { return SCENE_PATH; } }
+
+        public static bool IsApplied()
+        {
+            GameObject systems = GameObject.Find(SYSTEMS);
+            if (systems == null || systems.GetComponent<WaveController>() == null)
+            {
+                return false;
+            }
+
+            return EnemyAssetsMatchSpec();
+        }
+
+        [MenuItem("Tools/武侠肉鸽/升级基础模块（E 轮）", false, 14)]
+        public static void UpgradeFromMenu()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != SCENE_PATH)
+            {
+                scene = EditorSceneManager.OpenScene(SCENE_PATH, OpenSceneMode.Single);
+            }
+
+            bool changed = Apply(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[EUpgrade] 菜单升级完成，实际改动=" + changed);
+            SceneValidator.ValidateAndLog();
+        }
+
+        public static bool Apply(Scene scene)
+        {
+            bool changed = false;
+            changed |= SceneUpgradeD.Apply(scene);
+
+            EnsureFolder(ENEMY_DIR);
+            EnsureFolder(WAVE_DIR);
+
+            EnemyData[] enemies = EnsureEnemyAssets();
+            LevelData[] levels = EnsureLevelAssets(enemies);
+            changed |= EnsureWaveController(levels);
+
+            return changed;
+        }
+
+        // ---------------- 目录 ----------------
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+            {
+                return;
+            }
+
+            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\", "/");
+            AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+            AssetDatabase.Refresh();
+        }
+
+        private static EnemyData LoadEnemy(string fileName)
+        {
+            return AssetDatabase.LoadAssetAtPath<EnemyData>(ENEMY_DIR + "/" + fileName + ".asset");
+        }
+
+        // ---------------- 敌人资产 ----------------
+
+        private static EnemyData[] EnsureEnemyAssets()
+        {
+            EnemyData[] result = new EnemyData[6];
+
+            // 刀客：地面 / 40 血 / 3.5 速 / 冲锋前摇 0.5 s / 伤害 12
+            result[0] = EnsureEnemy("enemy_saber", EnemyKind.Saber, "刀客", EnemyLayerKind.Ground,
+                40, 3.5f, new Vector2(0.85f, 1.7f), 12, 0.5f, 0.35f, 1.2f, new Vector2(1.4f, 1.6f), 0.8f,
+                0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+
+            // 铁卫：地面 / 90 血 / 1.8 速 / 伤害 15 / 正面减伤 70%
+            result[1] = EnsureEnemy("enemy_shield", EnemyKind.Shield, "铁卫", EnemyLayerKind.Ground,
+                90, 1.8f, new Vector2(1f, 1.9f), 15, 0.6f, 0.45f, 1.2f, new Vector2(1.5f, 1.7f), 1f,
+                0f, 0f, 0f, 0.7f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+
+            // 镖师：中层 / 30 血 / 站桩 / 每 1.8 s 一镖 / 伤害 8
+            result[2] = EnsureEnemy("enemy_dart", EnemyKind.Dart, "镖师", EnemyLayerKind.Mid,
+                30, 0f, new Vector2(0.75f, 1.5f), 0, 0f, 0.3f, 1.2f, new Vector2(1.2f, 1.5f), 0.8f,
+                1.8f, 12f, 8, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+
+            // 剑侍：全层 / 35 血 / 4.0 速 / 伤害 10 / 唯一跨层
+            result[3] = EnsureEnemy("enemy_swordsman", EnemyKind.Swordsman, "剑侍", EnemyLayerKind.All,
+                35, 4f, new Vector2(0.8f, 1.7f), 10, 0.35f, 0.3f, 1.2f, new Vector2(1.3f, 1.6f), 0.6f,
+                0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+
+            // 弓手：上层 / 25 血 / 站桩 / 预警 0.8 s / 箭雨伤害 10
+            result[4] = EnsureEnemy("enemy_archer", EnemyKind.Archer, "弓手", EnemyLayerKind.Upper,
+                25, 0f, new Vector2(0.7f, 1.4f), 0, 0f, 0.3f, 1.2f, new Vector2(1.1f, 1.4f), 0.8f,
+                2.4f, 0f, 10, 0.8f, 0f, 0f, 0f, 0f, 2.2f, new Color32(0x4A, 0x4A, 0x48, 0xFF));
+
+            // 阵师：地面 / 70 血 / 2.0 速 / 阵内 6 点每秒
+            result[5] = EnsureEnemy("enemy_array_master", EnemyKind.ArrayMaster, "阵师", EnemyLayerKind.Ground,
+                70, 2f, new Vector2(0.9f, 1.8f), 0, 0f, 0.3f, 1.2f, new Vector2(1.2f, 1.7f), 0.8f,
+                0f, 0f, 0, 0f, 6f, 1.6f, 4f, 3f, 2.2f, new Color32(0x1A, 0x1A, 0x18, 0xFF));
+
+            return result;
+        }
+
+        private static EnemyData EnsureEnemy(string fileName, EnemyKind kind, string displayName, EnemyLayerKind layer,
+            int maxHealth, float moveSpeed, Vector2 size, int attackDamage, float windup, float recover,
+            float attackRange, Vector2 attackBox, float attackCooldown,
+            float projectileInterval, float projectileSpeed, int projectileDamage, float telegraph,
+            float shieldReduction, float zoneDps, float zoneRadius, float zoneDuration, float zoneInterval,
+            Color color)
+        {
+            string path = ENEMY_DIR + "/" + fileName + ".asset";
+            EnemyData data = AssetDatabase.LoadAssetAtPath<EnemyData>(path);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<EnemyData>();
+                AssetDatabase.CreateAsset(data, path);
+            }
+
+            SerializedObject serialized = new SerializedObject(data);
+            SetEnum(serialized, "_kind", (int)kind);
+            SetString(serialized, "_displayName", displayName);
+            SetInt(serialized, "_maxHealth", maxHealth);
+            SetFloat(serialized, "_moveSpeed", moveSpeed);
+            SetVector2(serialized, "_size", size);
+            SetColor(serialized, "_color", color);
+            SetEnum(serialized, "_layer", (int)layer);
+            SetInt(serialized, "_attackDamage", attackDamage);
+            SetFloat(serialized, "_attackWindup", windup);
+            SetFloat(serialized, "_attackRecover", recover);
+            SetFloat(serialized, "_attackRange", attackRange);
+            SetVector2(serialized, "_attackBox", attackBox);
+            SetFloat(serialized, "_attackCooldown", attackCooldown);
+            SetFloat(serialized, "_projectileInterval", projectileInterval);
+            SetFloat(serialized, "_projectileSpeed", projectileSpeed);
+            SetInt(serialized, "_projectileDamage", projectileDamage);
+            SetFloat(serialized, "_telegraphTime", telegraph);
+            SetFloat(serialized, "_shieldFrontReduction", shieldReduction);
+            SetFloat(serialized, "_zoneDps", zoneDps);
+            SetFloat(serialized, "_zoneRadius", zoneRadius);
+            SetFloat(serialized, "_zoneDuration", zoneDuration);
+            SetFloat(serialized, "_zoneInterval", zoneInterval);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
+        private static bool EnemyAssetsMatchSpec()
+        {
+            EnemyData saber = LoadEnemy("enemy_saber");
+            EnemyData shield = LoadEnemy("enemy_shield");
+            EnemyData archer = LoadEnemy("enemy_archer");
+            if (saber == null || shield == null || archer == null)
+            {
+                return false;
+            }
+
+            return saber.MaxHealth == 40 && Mathf.Abs(saber.MoveSpeed - 3.5f) < 0.01f
+                && shield.MaxHealth == 90 && Mathf.Abs(shield.ShieldFrontReduction - 0.7f) < 0.01f
+                && archer.MaxHealth == 25 && Mathf.Abs(archer.TelegraphTime - 0.8f) < 0.01f;
+        }
+
+        // ---------------- 波次与关卡 ----------------
+
+        private static LevelData[] EnsureLevelAssets(EnemyData[] enemies)
+        {
+            // 第一关 · 竹径（数量照 Game.md 波次表）
+            WaveData l1w1 = EnsureWave("wave_1_1", "竹径 第 1 波", 5, 3,
+                new EnemyData[] { enemies[0] }, new int[] { 3 });
+
+            WaveData l1w2 = EnsureWave("wave_1_2", "竹径 第 2 波", 5, 3,
+                new EnemyData[] { enemies[0], enemies[2] }, new int[] { 2, 2 });
+
+            WaveData l1w3 = EnsureWave("wave_1_3", "竹径 第 3 波", 5, 3,
+                new EnemyData[] { enemies[0], enemies[3], enemies[4] }, new int[] { 3, 1, 1 });
+
+            WaveData l1w4 = EnsureWave("wave_1_4", "竹径 第 4 波", 5, 2,
+                new EnemyData[] { enemies[1], enemies[0], enemies[2], enemies[4] }, new int[] { 1, 2, 2, 1 });
+
+            // 第二关 · 山门
+            WaveData l2w1 = EnsureWave("wave_2_1", "山门 第 1 波", 5, 3,
+                new EnemyData[] { enemies[3] }, new int[] { 3 });
+
+            WaveData l2w2 = EnsureWave("wave_2_2", "山门 第 2 波", 5, 3,
+                new EnemyData[] { enemies[1], enemies[4], enemies[5] }, new int[] { 2, 2, 1 });
+
+            WaveData l2w3 = EnsureWave("wave_2_3", "山门 第 3 波", 5, 3,
+                new EnemyData[] { enemies[0], enemies[2], enemies[3] }, new int[] { 3, 2, 2 });
+
+            WaveData l2w4 = EnsureWave("wave_2_4", "山门 第 4 波", 5, 2,
+                new EnemyData[] { enemies[1], enemies[0], enemies[2], enemies[4], enemies[5] }, new int[] { 2, 3, 2, 2, 1 });
+
+            LevelData[] levels = new LevelData[2];
+            levels[0] = EnsureLevel("level_1", "第一关 · 竹径", l1w1, l1w2, l1w3, l1w4);
+            levels[1] = EnsureLevel("level_2", "第二关 · 山门", l2w1, l2w2, l2w3, l2w4);
+            return levels;
+        }
+
+        private static WaveData EnsureWave(string fileName, string displayName, int maxAlive, int batchSize,
+            EnemyData[] enemies, int[] counts)
+        {
+            string path = WAVE_DIR + "/" + fileName + ".asset";
+            WaveData data = AssetDatabase.LoadAssetAtPath<WaveData>(path);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<WaveData>();
+                AssetDatabase.CreateAsset(data, path);
+            }
+
+            SerializedObject serialized = new SerializedObject(data);
+            SetString(serialized, "_displayName", displayName);
+            SetInt(serialized, "_maxAlive", maxAlive);
+            SetInt(serialized, "_batchSize", batchSize);
+            SetFloat(serialized, "_spawnInterval", 0.45f);
+
+            SerializedProperty entries = serialized.FindProperty("_entries");
+            if (entries != null)
+            {
+                entries.arraySize = enemies.Length;
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    SerializedProperty element = entries.GetArrayElementAtIndex(i);
+                    element.FindPropertyRelative("_enemy").objectReferenceValue = enemies[i];
+                    element.FindPropertyRelative("_count").intValue = i < counts.Length ? counts[i] : 1;
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
+        private static LevelData EnsureLevel(string fileName, string displayName, params WaveData[] waves)
+        {
+            string path = WAVE_DIR + "/" + fileName + ".asset";
+            LevelData data = AssetDatabase.LoadAssetAtPath<LevelData>(path);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<LevelData>();
+                AssetDatabase.CreateAsset(data, path);
+            }
+
+            SerializedObject serialized = new SerializedObject(data);
+            SetString(serialized, "_displayName", displayName);
+
+            SerializedProperty waveArray = serialized.FindProperty("_waves");
+            if (waveArray != null)
+            {
+                waveArray.arraySize = waves.Length;
+                for (int i = 0; i < waves.Length; i++)
+                {
+                    waveArray.GetArrayElementAtIndex(i).objectReferenceValue = waves[i];
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
+        // ---------------- 波次控制器接线 ----------------
+
+        private static bool EnsureWaveController(LevelData[] levels)
+        {
+            GameObject systems = GameObject.Find(SYSTEMS);
+            GameObject player = GameObject.Find(PLAYER);
+            if (systems == null || player == null)
+            {
+                Debug.LogError("[EUpgrade] 缺少 Systems 或 Player。");
+                return false;
+            }
+
+            bool changed = false;
+            WaveController controller = systems.GetComponent<WaveController>();
+            if (controller == null)
+            {
+                controller = systems.AddComponent<WaveController>();
+                changed = true;
+            }
+
+            DamageResolver resolver = systems.GetComponent<DamageResolver>();
+            HudController hud = player.GetComponent<HudController>();
+            UpgradeController upgrade = systems.GetComponent<UpgradeController>();
+
+            ProjectBootstrap.SetObjectField(controller, "_resolver", resolver);
+            ProjectBootstrap.SetObjectField(controller, "_hud", hud);
+            ProjectBootstrap.SetObjectField(controller, "_upgradeController", upgrade);
+
+            SerializedObject serialized = new SerializedObject(controller);
+            SerializedProperty levelArray = serialized.FindProperty("_levels");
+            if (levelArray != null)
+            {
+                levelArray.arraySize = levels.Length;
+                for (int i = 0; i < levels.Length; i++)
+                {
+                    levelArray.GetArrayElementAtIndex(i).objectReferenceValue = levels[i];
+                }
+            }
+
+            SerializedProperty playerMask = serialized.FindProperty("_playerMask");
+            if (playerMask != null)
+            {
+                playerMask.intValue = 1 << Mathf.Max(0, LayerMask.NameToLayer(LAYER_PLAYER));
+            }
+
+            SerializedProperty enemyLayer = serialized.FindProperty("_enemyLayer");
+            if (enemyLayer != null)
+            {
+                enemyLayer.intValue = Mathf.Max(0, LayerMask.NameToLayer(LAYER_ENEMY));
+            }
+
+            SerializedProperty groundLayer = serialized.FindProperty("_groundLayer");
+            if (groundLayer != null)
+            {
+                groundLayer.intValue = Mathf.Max(0, LayerMask.NameToLayer(LAYER_GROUND));
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            return changed;
+        }
+
+        // ---------------- 小工具 ----------------
+
+        private static void SetString(SerializedObject serialized, string fieldName, string value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.stringValue = value;
+            }
+        }
+
+        private static void SetInt(SerializedObject serialized, string fieldName, int value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.intValue = value;
+            }
+        }
+
+        private static void SetFloat(SerializedObject serialized, string fieldName, float value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.floatValue = value;
+            }
+        }
+
+        private static void SetEnum(SerializedObject serialized, string fieldName, int value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.enumValueIndex = value;
+            }
+        }
+
+        private static void SetVector2(SerializedObject serialized, string fieldName, Vector2 value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.vector2Value = value;
+            }
+        }
+
+        private static void SetColor(SerializedObject serialized, string fieldName, Color value)
+        {
+            SerializedProperty property = serialized.FindProperty(fieldName);
+            if (property != null)
+            {
+                property.colorValue = value;
+            }
+        }
+    }
+}

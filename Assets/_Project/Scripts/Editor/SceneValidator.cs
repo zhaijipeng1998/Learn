@@ -11,6 +11,7 @@ using Wuxia.Input;
 using Wuxia.Player;
 using Wuxia.Skills;
 using Wuxia.UI;
+using Wuxia.Waves;
 
 namespace Wuxia.EditorTools
 {
@@ -66,6 +67,8 @@ namespace Wuxia.EditorTools
             ValidateTrainingDummy(errors, passes);
             ValidateSkillAssets(errors, passes);
             ValidateSkillWiring(errors, passes);
+            ValidateEnemyAssets(errors, passes);
+            ValidateWaveSetup(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -1064,6 +1067,169 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("升级中枢已接输入（F2）与三选一面板");
+            }
+        }
+
+        // ---------------- E 轮：敌人与波次 ----------------
+
+        private static void ValidateEnemyAssets(List<string> errors, List<string> passes)
+        {
+            string dir = "Assets/_Project/Data/Configs/Enemies";
+            string[] files = { "enemy_saber", "enemy_shield", "enemy_dart", "enemy_swordsman", "enemy_archer", "enemy_array_master" };
+            int[] health = { 40, 90, 30, 35, 25, 70 };
+            float[] speeds = { 3.5f, 1.8f, 0f, 4f, 0f, 2f };
+
+            int found = 0;
+            for (int i = 0; i < files.Length; i++)
+            {
+                EnemyData data = AssetDatabase.LoadAssetAtPath<EnemyData>(dir + "/" + files[i] + ".asset");
+                if (data == null)
+                {
+                    errors.Add("缺少敌人资产 " + files[i]);
+                    continue;
+                }
+
+                if (data.MaxHealth != health[i] || Mathf.Abs(data.MoveSpeed - speeds[i]) > 0.05f)
+                {
+                    errors.Add(files[i] + " 血/速与 Game.md 不一致：血 " + data.MaxHealth + "（应 " + health[i]
+                        + "）、速 " + data.MoveSpeed + "（应 " + speeds[i] + "）");
+                    continue;
+                }
+
+                found++;
+            }
+
+            if (found == files.Length)
+            {
+                passes.Add("6 个敌人资产：血量与移速与 Game.md 一致（40/90/30/35/25/70）");
+            }
+
+            EnemyData shield = AssetDatabase.LoadAssetAtPath<EnemyData>(dir + "/enemy_shield.asset");
+            if (shield != null && Mathf.Abs(shield.ShieldFrontReduction - 0.7f) > 0.01f)
+            {
+                errors.Add("铁卫正面减伤应为 70%，实为 " + shield.ShieldFrontReduction);
+            }
+            else if (shield != null)
+            {
+                passes.Add("铁卫正面减伤 70%");
+            }
+
+            EnemyData archer = AssetDatabase.LoadAssetAtPath<EnemyData>(dir + "/enemy_archer.asset");
+            if (archer != null && Mathf.Abs(archer.TelegraphTime - 0.8f) > 0.01f)
+            {
+                errors.Add("弓手预警应为 0.8 s，实为 " + archer.TelegraphTime);
+            }
+            else if (archer != null)
+            {
+                passes.Add("弓手预警 0.8 s");
+            }
+
+            EnemyData master = AssetDatabase.LoadAssetAtPath<EnemyData>(dir + "/enemy_array_master.asset");
+            if (master != null && Mathf.Abs(master.ZoneDps - 6f) > 0.01f)
+            {
+                errors.Add("阵师阵内伤害应为 6/s，实为 " + master.ZoneDps);
+            }
+            else if (master != null)
+            {
+                passes.Add("阵师阵内 6 点每秒");
+            }
+        }
+
+        private static void ValidateWaveSetup(List<string> errors, List<string> passes)
+        {
+            string dir = "Assets/_Project/Data/Configs/Waves";
+            LevelData level1 = AssetDatabase.LoadAssetAtPath<LevelData>(dir + "/level_1.asset");
+            LevelData level2 = AssetDatabase.LoadAssetAtPath<LevelData>(dir + "/level_2.asset");
+
+            if (level1 == null || level2 == null)
+            {
+                errors.Add("缺少关卡资产 level_1 / level_2");
+                return;
+            }
+
+            if (level1.WaveCount != 4 || level2.WaveCount != 4)
+            {
+                errors.Add("两关都应各 4 波，实为 " + level1.WaveCount + " / " + level2.WaveCount);
+            }
+            else
+            {
+                passes.Add("两关各 4 波（BOSS 留 F 轮）");
+            }
+
+            int[] expectedTotals = { 3, 4, 6, 6 };
+            int[] expectedTotals2 = { 3, 5, 7, 10 };
+
+            bool totalsOk = true;
+            for (int i = 0; i < 4; i++)
+            {
+                WaveData w1 = level1.GetWave(i);
+                WaveData w2 = level2.GetWave(i);
+                if (w1 == null || w2 == null)
+                {
+                    errors.Add("第 " + (i + 1) + " 波配置缺失");
+                    totalsOk = false;
+                    continue;
+                }
+
+                if (w1.TotalCount != expectedTotals[i] || w2.TotalCount != expectedTotals2[i])
+                {
+                    errors.Add("第 " + (i + 1) + " 波人数与 Game.md 不一致：竹径 " + w1.TotalCount
+                        + "（应 " + expectedTotals[i] + "）、山门 " + w2.TotalCount + "（应 " + expectedTotals2[i] + "）");
+                    totalsOk = false;
+                }
+
+                if (w1.MaxAlive > 6 || w2.MaxAlive > 6)
+                {
+                    errors.Add("第 " + (i + 1) + " 波同屏上限过大（应 ≤ 6）");
+                    totalsOk = false;
+                }
+            }
+
+            if (totalsOk && level1.WaveCount == 4 && level2.WaveCount == 4)
+            {
+                passes.Add("8 波人数与 Game.md 完全一致（3/4/6/6 与 3/5/7/10），同屏上限 ≤ 6");
+            }
+
+            GameObject systems = GameObject.Find("Systems");
+            WaveController waves = systems != null ? systems.GetComponent<WaveController>() : null;
+            if (waves == null)
+            {
+                errors.Add("Systems 上没有波次控制器");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(waves);
+            SerializedProperty levelArray = serialized.FindProperty("_levels");
+            int levelCount = levelArray != null ? levelArray.arraySize : 0;
+            if (levelCount != 2)
+            {
+                errors.Add("波次控制器应挂 2 个关卡，实为 " + levelCount);
+            }
+            else
+            {
+                passes.Add("波次控制器挂了 2 个关卡");
+            }
+
+            if (serialized.FindProperty("_resolver").objectReferenceValue == null
+                || serialized.FindProperty("_hud").objectReferenceValue == null
+                || serialized.FindProperty("_upgradeController").objectReferenceValue == null)
+            {
+                errors.Add("波次控制器接线不全（结算器 / HUD / 升级中枢）");
+            }
+            else
+            {
+                passes.Add("波次控制器已接结算器、HUD、升级中枢（清波即弹升级）");
+            }
+
+            int playerMask = serialized.FindProperty("_playerMask").intValue;
+            int playerLayer = LayerMask.NameToLayer("Player");
+            if (playerLayer < 0 || playerMask != (1 << playerLayer))
+            {
+                errors.Add("波次控制器给敌人打的玩家掩码不对（期望 " + (1 << Mathf.Max(0, playerLayer)) + "，实为 " + playerMask + "）");
+            }
+            else
+            {
+                passes.Add("敌人只打 Player 层");
             }
         }
     }

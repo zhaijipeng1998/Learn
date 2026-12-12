@@ -22,6 +22,9 @@ namespace Wuxia.Skills
 
         public int UpgradeCount { get { return _upgradeCount; } }
 
+        /// <summary>是否正在等玩家选卡（波次系统用来判断何时继续）。</summary>
+        public bool IsChoosing { get { return _panel != null && _panel.IsShowing; } }
+
         private void Update()
         {
             if (_input == null)

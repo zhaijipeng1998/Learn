@@ -273,6 +273,25 @@ namespace Wuxia.Skills
             return true;
         }
 
+        /// <summary>清空全部槽位（死亡回滚、测试用）。</summary>
+        public void ResetSlots()
+        {
+            for (int i = 0; i < ACTIVE_SLOT_COUNT; i++)
+            {
+                _actives[i] = null;
+                _activeLevels[i] = 0;
+                _activeBranches[i] = -1;
+            }
+
+            for (int i = 0; i < PASSIVE_SLOT_COUNT; i++)
+            {
+                _passives[i] = null;
+                _passiveLevels[i] = 0;
+            }
+
+            Notify();
+        }
+
         private void Notify()
         {
             if (OnSlotsChanged != null)

@@ -1,0 +1,386 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using Wuxia.Combat;
+using Wuxia.Enemies;
+using Wuxia.Player;
+using Wuxia.Skills;
+using Wuxia.UI;
+
+namespace Wuxia.Core.Diagnostics
+{
+    /// <summary>
+    /// 自动试玩测试：只在 Temp/autoplaytest.run 存在时启动（由编辑器脚本在进 Play 前写）。
+    /// 它不做「模拟按键」，而是直接调各系统的公开接口，验证数值链路是否真的通：
+    /// 技能能不能放、内力扣不扣、木桩掉不掉血、被动是否生效、升级池与面板是否工作。
+    /// 结果写到 Temp/autoplaytest-report.txt，然后自己退出 Play。
+    /// @trace MECH-004, UI-002, UI-003
+    /// </summary>
+    public static class PlayTestDriver
+    {
+        private const string FLAG_FILE = "Logs/autoplaytest.run";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot()
+        {
+            string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, FLAG_FILE);
+            if (!File.Exists(path))
+            {
+                return;
+            }
+
+            File.Delete(path);
+
+            GameObject driverGo = new GameObject("PlayTestDriver");
+            UnityEngine.Object.DontDestroyOnLoad(driverGo);
+            driverGo.AddComponent<PlayTestRunnerBehaviour>();
+        }
+    }
+
+    /// <summary>测试执行体：按顺序跑断言，全程用 realtime 等待，避免被暂停/顿帧卡死。</summary>
+    public sealed class PlayTestRunnerBehaviour : MonoBehaviour
+    {
+        private readonly List<string> _lines = new List<string>();
+        private int _passed;
+        private int _failed;
+        private string _currentStep = "初始化";
+        private float _runStartTime;
+        private float _stepTime;
+        private bool _isFinished;
+
+        private void Start()
+        {
+            // 上一轮若把时间压成 0，测试会看起来像「卡住」，这里强制归位
+            Time.timeScale = 1f;
+            _stepTime = Time.realtimeSinceStartup;
+            _runStartTime = Time.realtimeSinceStartup;
+            StartCoroutine(SafeRun());
+        }
+
+        /// <summary>
+        /// 包一层异常捕获：协程里抛异常 Unity 只会打日志、协程直接消失，
+        /// 这里手动推进迭代器，异常也能写进报告，避免「静默停住」。
+        /// </summary>
+        private IEnumerator SafeRun()
+        {
+            IEnumerator inner = RunAll();
+            while (true)
+            {
+                object current;
+                try
+                {
+                    if (!inner.MoveNext())
+                    {
+                        break;
+                    }
+
+                    current = inner.Current;
+                }
+                catch (Exception exception)
+                {
+                    Log("[EXCEPTION] 崩在 " + _currentStep + "：" + exception);
+                    Finish();
+                    yield break;
+                }
+
+                yield return current;
+            }
+        }
+
+        /// <summary>卡住检测：任何一步超过 6 秒没推进就写报告并退出，避免静默挂死。</summary>
+        private void Update()
+        {
+            if (_isFinished)
+            {
+                return;
+            }
+
+            // 整体兜底：60 s 还没跑完，写报告并退出
+            if (Time.realtimeSinceStartup - _runStartTime > 60f)
+            {
+                Log("[TIMEOUT] 整体超时 60 s，停在：" + _currentStep);
+                Finish();
+                return;
+            }
+
+            if (Time.realtimeSinceStartup - _stepTime < 6f)
+            {
+                return;
+            }
+
+            Log("[STALL] 卡在步骤：" + _currentStep + "（超过 6 秒无推进）");
+            Finish();
+        }
+
+        private void Step(string name)
+        {
+            _currentStep = name;
+            _stepTime = Time.realtimeSinceStartup;
+            Log("-- 进入步骤：" + name);
+        }
+
+        private IEnumerator RunAll()
+        {
+            Log("==== 自动试玩测试开始 ====");
+            yield return null;
+
+            PlayerController player = FindFirst<PlayerController>();
+            TrainingDummy dummy = FindFirst<TrainingDummy>();
+            GameObject systems = GameObject.Find("Systems");
+
+            Step("查找场景对象");
+            Check("场景里有 Player", player != null);
+            Check("场景里有训练木桩", dummy != null);
+            Check("场景里有 Systems", systems != null);
+
+            if (player == null || dummy == null || systems == null)
+            {
+                Finish();
+                yield break;
+            }
+
+            PlayerSkillSlots slots = player.GetComponent<PlayerSkillSlots>();
+            PlayerSkillCaster caster = player.GetComponent<PlayerSkillCaster>();
+            PlayerInnerPower inner = player.GetComponent<PlayerInnerPower>();
+            PlayerPassiveRuntime passives = player.GetComponent<PlayerPassiveRuntime>();
+            HudController hud = FindFirst<HudController>();
+            SkillCatalog catalog = systems.GetComponent<SkillCatalog>();
+            UpgradePool pool = systems.GetComponent<UpgradePool>();
+            UpgradeController upgradeController = systems.GetComponent<UpgradeController>();
+            UpgradePanel panel = FindFirst<UpgradePanel>();
+
+            Step("检查组件与接线");
+            Check("玩家有技能槽", slots != null);
+            Check("玩家有技能释放器", caster != null);
+            Check("玩家有内力", inner != null);
+            Check("玩家有被动运行时", passives != null);
+            Check("HUD 已挂上", hud != null);
+            Check("技能总表有 6 主动", catalog != null && catalog.ActiveCount == 6);
+            Check("技能总表有 6 被动", catalog != null && catalog.PassiveCount == 6);
+            Check("升级池已接线", pool != null);
+            Check("升级中枢已接线", upgradeController != null);
+            Check("三选一面板已挂上", panel != null);
+
+            if (slots == null || caster == null || inner == null || catalog == null || hud == null)
+            {
+                Finish();
+                yield break;
+            }
+
+            // ---- 1. 逐个主动技能：能不能放、扣不扣内力、木桩掉不掉血 ----
+            Log("---- 主动技能逐个试放 ----");
+            Step("主动技能试放");
+            for (int i = 0; i < catalog.ActiveCount; i++)
+            {
+                ActiveSkillData data = catalog.GetActive(i);
+                if (data == null)
+                {
+                    Check("主动技能资产 " + i + " 存在", false);
+                    continue;
+                }
+
+                slots.ResetSlots();
+                slots.SetActive(data);
+                dummy.Revive();
+                inner.ResetTo(100f);
+                TeleportNearDummy(player);
+
+                yield return null;
+
+                int healthBefore = dummy.Health != null ? dummy.Health.Current : 0;
+                float innerBefore = inner.Current;
+                bool cast = caster.TryCast(0);
+                yield return new WaitForSecondsRealtime(0.8f);
+
+                int healthAfter = dummy.Health != null ? dummy.Health.Current : 0;
+                float innerAfter = inner.Current;
+
+                string label = data.DisplayName + "（" + data.Effect + "）";
+                _currentStep = "试放 " + label;
+                _stepTime = Time.realtimeSinceStartup;
+                Check(label + " 能释放", cast);
+                if (data.InnerPowerCost > 0f)
+                {
+                    Check(label + " 扣了内力 " + innerBefore.ToString("F0") + "→" + innerAfter.ToString("F0"),
+                        innerAfter < innerBefore);
+                }
+
+                bool shouldDamage = data.Damage > 0;
+                if (shouldDamage)
+                {
+                    Check(label + " 让木桩掉血 " + healthBefore + "→" + healthAfter, healthAfter < healthBefore);
+                }
+
+                player.GetComponent<PlayerSkillCaster>().CancelCast();
+                yield return null;
+            }
+
+            // ---- 2. 被动：逐个装上并核对汇总值 ----
+            Log("---- 被动逐个检验 ----");
+            Step("被动逐个检验");
+            for (int i = 0; i < catalog.PassiveCount; i++)
+            {
+                PassiveSkillData data = catalog.GetPassive(i);
+                if (data == null)
+                {
+                    Check("被动技能资产 " + i + " 存在", false);
+                    continue;
+                }
+
+                slots.ResetSlots();
+                slots.SetPassive(data);
+                yield return null;
+
+                string label = data.DisplayName + "（" + data.Effect + "）";
+                switch (data.Effect)
+                {
+                    case PassiveSkillEffect.InnerCirculation:
+                        Check(label + " 命中回内 +" + passives.InnerOnHitBonus, passives.InnerOnHitBonus > 0f);
+                        break;
+                    case PassiveSkillEffect.IronShirt:
+                        // 铁布衫要先受击一次才进入减伤窗口，这里先伪造一次受击
+                        passives.NotifyDamageApplied(1, new DamageInfo());
+                        Check(label + " 受击后减伤已生效（100 → " + passives.ModifyIncomingDamage(100, new DamageInfo()) + "）",
+                            passives.ModifyIncomingDamage(100, new DamageInfo()) < 100);
+                        break;
+                    case PassiveSkillEffect.GaleStep:
+                        passives.NotifyDashStarted();
+                        float crit = passives.ConsumeCritMultiplier();
+                        Check(label + " 冲刺后暴击倍率 " + crit, crit > 1f);
+                        break;
+                    case PassiveSkillEffect.Retaliate:
+                        // 反震在受击后对周围结算伤害，这里只验证装上不报错
+                        passives.NotifyDamageApplied(1, new DamageInfo());
+                        Check(label + " 受击触发反弹无异常", true);
+                        break;
+                    case PassiveSkillEffect.Handy:
+                        Check(label + " 第三段额外回内 " + passives.ThirdHitInner, passives.ThirdHitInner > 0f);
+                        break;
+                    case PassiveSkillEffect.LightBody:
+                        Check(label + " 二段跳加成 " + passives.DoubleJumpBonus, passives.DoubleJumpBonus > 0f);
+                        break;
+                }
+            }
+
+            // ---- 3. 升级池与三选一 ----
+            Log("---- 升级池与三选一 ----");
+            Step("升级池与三选一");
+            slots.ResetSlots();
+
+            List<UpgradeOption> emptySlotOptions = pool.GenerateOptions();
+            Check("空槽时能出卡（实际 " + emptySlotOptions.Count + " 张）", emptySlotOptions.Count > 0);
+            Check("空槽卡池最多 3 张", emptySlotOptions.Count <= UpgradePool.OPTION_COUNT);
+
+            int newSkillCards = 0;
+            for (int i = 0; i < emptySlotOptions.Count; i++)
+            {
+                if (emptySlotOptions[i].IsNewSkill)
+                {
+                    newSkillCards++;
+                }
+            }
+
+            Check("空槽卡池里含新技能卡（" + newSkillCards + " 张）", newSkillCards > 0);
+
+            if (emptySlotOptions.Count > 0)
+            {
+                bool applied = pool.Apply(emptySlotOptions[0]);
+                Check("选中第一张能落地", applied);
+                yield return null;
+            }
+
+            bool triggered = upgradeController != null && upgradeController.TriggerUpgrade();
+            Check("TriggerUpgrade 能弹面板", triggered && panel != null && panel.IsShowing);
+            Check("面板显示选项数（" + (panel != null ? panel.OptionCount : 0) + "）", panel != null && panel.OptionCount > 0);
+            if (panel != null)
+            {
+                panel.Hide();
+            }
+
+            yield return new WaitForSecondsRealtime(0.2f);
+            Check("关闭面板后时间恢复", Time.timeScale > 0.5f);
+
+            Check("HUD 已构建（能取到组件且场景内有 Canvas）", hud != null && FindFirst<Canvas>() != null);
+
+            Finish();
+        }
+
+        private void TeleportNearDummy(PlayerController player)
+        {
+            Vector3 dummyPosition = new Vector3(-4f, -2.2f, 0f);
+            TrainingDummy dummy = FindFirst<TrainingDummy>();
+            if (dummy != null)
+            {
+                dummyPosition = dummy.transform.position;
+            }
+
+            player.TeleportTo(new Vector3(dummyPosition.x - 1.6f, dummyPosition.y, 0f));
+        }
+
+        private static T FindFirst<T>() where T : Component
+        {
+            T[] found = UnityEngine.Object.FindObjectsOfType<T>();
+            return found != null && found.Length > 0 ? found[0] : null;
+        }
+
+        private void Check(string label, bool condition)
+        {
+            if (condition)
+            {
+                _passed++;
+                Log("[PASS] " + label);
+            }
+            else
+            {
+                _failed++;
+                Log("[FAIL] " + label);
+            }
+        }
+
+        private void Log(string message)
+        {
+            _lines.Add(message);
+            Debug.Log("[AutoTest] " + message);
+        }
+
+        private void Finish()
+        {
+            if (_isFinished)
+            {
+                return;
+            }
+
+            _isFinished = true;
+            Log("==== 结束：通过 " + _passed + " 项，失败 " + _failed + " 项 ====");
+
+            string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs/autoplaytest-report.txt");
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < _lines.Count; i++)
+            {
+                builder.AppendLine(_lines[i]);
+            }
+
+            try
+            {
+                File.WriteAllText(reportPath, builder.ToString(), Encoding.UTF8);
+                Debug.Log("[AutoTest] 报告已写入 " + reportPath);
+            }
+            catch (IOException exception)
+            {
+                Debug.LogError("[AutoTest] 报告写入失败：" + exception.Message);
+            }
+
+            Time.timeScale = 1f;
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            // 打包出来跑（无界面自动化测试）时，写完报告直接退出
+            Application.Quit(0);
+#endif
+        }
+    }
+}

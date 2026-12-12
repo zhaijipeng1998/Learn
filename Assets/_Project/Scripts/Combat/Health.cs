@@ -65,7 +65,8 @@ namespace Wuxia.Combat
                 _current = 0;
             }
 
-            _invincibleTimer = invincibleTime;
+            // 传负值表示「用本组件配置的默认无敌时长」，避免字段只写不读
+            _invincibleTimer = invincibleTime >= 0f ? invincibleTime : _invincibleTime;
 
             if (OnDamaged != null)
             {

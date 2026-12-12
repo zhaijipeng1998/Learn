@@ -30,7 +30,7 @@
     {
       "level": "info",
       "check": "metaPairing",
-      "message": "90 个文件与 27 个目录的元数据配对完整",
+      "message": "92 个文件与 27 个目录的元数据配对完整",
       "path": "",
       "hint": "",
       "files": []
@@ -38,7 +38,7 @@
     {
       "level": "info",
       "check": "guidUnique",
-      "message": "117 个 GUID 全部唯一",
+      "message": "119 个 GUID 全部唯一",
       "path": "",
       "hint": "",
       "files": []
@@ -62,7 +62,7 @@
     {
       "level": "info",
       "check": "csharp",
-      "message": "检查了 64 个 C# 脚本",
+      "message": "检查了 66 个 C# 脚本",
       "path": "",
       "hint": "",
       "files": []

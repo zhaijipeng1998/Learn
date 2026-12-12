@@ -40,6 +40,8 @@ namespace Wuxia.EditorTools
         private const float GROUND_TOP = -3.2f;
         private const float MID_TOP = -0.8f;
         private const float UPPER_TOP = 1.9f;
+        // 平台厚度：地面顶 -3.2 到中层平台底必须容得下 2.0 高的角色，0.4 会让净空正好等于身高
+        private const float PLATFORM_THICKNESS = 0.15f;
         private static readonly Vector3 PLAYER_SPAWN = new Vector3(-10f, -2.2f, 0f);
 
         [MenuItem("Tools/武侠肉鸽/重建基础模块（A 轮）", false, 10)]
@@ -297,10 +299,10 @@ namespace Wuxia.EditorTools
             Transform levelRoot = new GameObject("Level").transform;
 
             CreatePlatform(levelRoot, "Ground", 0f, GROUND_TOP, 24f, 1f, square, groundLayer, INK_GRAY);
-            CreatePlatform(levelRoot, "Mid_Left", -5f, MID_TOP, 6f, 0.4f, square, groundLayer, INK_GRAY);
-            CreatePlatform(levelRoot, "Mid_Right", 5f, MID_TOP, 6f, 0.4f, square, groundLayer, INK_GRAY);
-            CreatePlatform(levelRoot, "Upper_Left", -3.5f, UPPER_TOP, 5f, 0.4f, square, groundLayer, INK_GRAY);
-            CreatePlatform(levelRoot, "Upper_Right", 3.5f, UPPER_TOP, 5f, 0.4f, square, groundLayer, INK_GRAY);
+            CreatePlatform(levelRoot, "Mid_Left", -5f, MID_TOP, 6f, PLATFORM_THICKNESS, square, groundLayer, INK_GRAY);
+            CreatePlatform(levelRoot, "Mid_Right", 5f, MID_TOP, 6f, PLATFORM_THICKNESS, square, groundLayer, INK_GRAY);
+            CreatePlatform(levelRoot, "Upper_Left", -3.5f, UPPER_TOP, 5f, PLATFORM_THICKNESS, square, groundLayer, INK_GRAY);
+            CreatePlatform(levelRoot, "Upper_Right", 3.5f, UPPER_TOP, 5f, PLATFORM_THICKNESS, square, groundLayer, INK_GRAY);
 
             CreateSpawnMarker(levelRoot, square);
 

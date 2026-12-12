@@ -24,6 +24,6 @@ MonoBehaviour:
   _hitboxSize: {x: 1.4, y: 1.8}
   _hitboxOffset: {x: 0, y: -0.9}
   _knockbackDistance: 0
-  _knockbackDuration: 0.01
-  _launchTime: 0.1
+  _knockbackDuration: 0.1
+  _launchTime: 0
   _isAirAttack: 1

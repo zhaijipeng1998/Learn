@@ -236,6 +236,14 @@ namespace Wuxia.Player
                 moveInput = 0f;
             }
 
+            // 诊断：有输入却被锁成 0 时，每 30 帧打一条，定位「走不动」到底是锁定还是别的原因
+            if (Mathf.Abs(inputX) > 0.1f && Mathf.Abs(moveInput) < 0.001f && Time.frameCount % 30 == 0)
+            {
+                Debug.Log("[Player] 移动被锁：state=" + _state
+                    + " 攻击中=" + (_combat != null && _combat.IsAttacking)
+                    + " 阶段=" + (_combat != null ? _combat.PhaseName : "-"));
+            }
+
             if (_motor != null)
             {
                 _motor.TickHorizontal(deltaTime, moveInput);

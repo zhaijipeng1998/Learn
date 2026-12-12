@@ -21,6 +21,15 @@ namespace Wuxia.EditorTools
         private const string PLAYER = "Player";
         private const string ENTITY_PLATFORM = "Ground";
 
+        // 平台几何：地面顶 −3.2 到中层平台底的净空必须 > 角色身高 2.0，
+        // 否则角色头顶与平台底面共面，横向移动会被物理摩擦顶住（实测踩过这个坑）
+        private const float GROUND_TOP = -3.2f;
+        private const float GROUND_THICKNESS = 1f;
+        private const float MID_TOP = -0.8f;
+        private const float UPPER_TOP = 1.9f;
+        private const float PLATFORM_THICKNESS = 0.15f;
+        private const float MIN_CLEARANCE = 2.1f;
+
         public static string ScenePath { get { return SCENE_PATH; } }
 
         /// <summary>是否已升级：以玩家身上是否已有跳跃与冲刺能力为准。</summary>
@@ -41,10 +50,82 @@ namespace Wuxia.EditorTools
         public static bool Apply(Scene scene)
         {
             bool changed = false;
+            changed |= EnsureTerrainClearance();
             changed |= EnsureOneWayPlatforms();
             changed |= EnsurePlayerAbilities();
             changed |= EnsureCameraShake();
             return changed;
+        }
+
+        // ---------------- 地形净空 ----------------
+
+        /// <summary>把中/上层平台压到 0.15 厚，保证地面到平台底有 2.25 净空。</summary>
+        private static bool EnsureTerrainClearance()
+        {
+            GameObject levelRoot = GameObject.Find(LEVEL_ROOT);
+            if (levelRoot == null)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            for (int i = 0; i < levelRoot.transform.childCount; i++)
+            {
+                Transform child = levelRoot.transform.GetChild(i);
+                if (child.GetComponent<BoxCollider2D>() == null)
+                {
+                    continue;
+                }
+
+                float top;
+                float thickness;
+                if (child.name == ENTITY_PLATFORM)
+                {
+                    top = GROUND_TOP;
+                    thickness = GROUND_THICKNESS;
+                }
+                else if (child.name.StartsWith("Mid_"))
+                {
+                    top = MID_TOP;
+                    thickness = PLATFORM_THICKNESS;
+                }
+                else if (child.name.StartsWith("Upper_"))
+                {
+                    top = UPPER_TOP;
+                    thickness = PLATFORM_THICKNESS;
+                }
+                else
+                {
+                    continue;
+                }
+
+                float desiredY = top - thickness * 0.5f;
+                Vector3 scale = child.localScale;
+                Vector3 position = child.localPosition;
+                if (Mathf.Abs(scale.y - thickness) > 0.001f || Mathf.Abs(position.y - desiredY) > 0.001f)
+                {
+                    child.localScale = new Vector3(scale.x, thickness, scale.z);
+                    child.localPosition = new Vector3(position.x, desiredY, position.z);
+                    changed = true;
+                }
+            }
+
+            return changed;
+        }
+
+        /// <summary>净空是否达标（用 transform 计算，避免物理 bounds 尚未刷新的坑）。</summary>
+        public static bool TerrainClearanceOk()
+        {
+            GameObject ground = GameObject.Find(ENTITY_PLATFORM);
+            GameObject mid = GameObject.Find("Mid_Left");
+            if (ground == null || mid == null)
+            {
+                return false;
+            }
+
+            float groundTop = ground.transform.position.y + ground.transform.localScale.y * 0.5f;
+            float midBottom = mid.transform.position.y - mid.transform.localScale.y * 0.5f;
+            return midBottom - groundTop >= MIN_CLEARANCE;
         }
 
         // ---------------- 单向平台 ----------------

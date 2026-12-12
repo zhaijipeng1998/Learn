@@ -129,6 +129,41 @@ namespace Wuxia.EditorTools
             {
                 passes.Add("Layer Ground = " + groundLayer);
             }
+
+            // 净空：地面顶 → 中层平台底，必须容得下 2.0 高的角色（含 0.1 余量）
+            GameObject ground = GameObject.Find("Ground");
+            GameObject midLeft = GameObject.Find("Mid_Left");
+            GameObject upperLeft = GameObject.Find("Upper_Left");
+            if (ground != null && midLeft != null)
+            {
+                float groundTop = ground.transform.position.y + ground.transform.localScale.y * 0.5f;
+                float midBottom = midLeft.transform.position.y - midLeft.transform.localScale.y * 0.5f;
+                float clearance = midBottom - groundTop;
+                if (clearance < 2.1f)
+                {
+                    errors.Add("地面到中层平台净空只有 " + clearance.ToString("F2")
+                        + " unit，角色高 2.0，会卡在平台下面走不过去（应 ≥ 2.1）");
+                }
+                else
+                {
+                    passes.Add("地面→中层净空 " + clearance.ToString("F2") + " unit（容得下 2.0 高角色）");
+                }
+            }
+
+            if (midLeft != null && upperLeft != null)
+            {
+                float midTop = midLeft.transform.position.y + midLeft.transform.localScale.y * 0.5f;
+                float upperBottom = upperLeft.transform.position.y - upperLeft.transform.localScale.y * 0.5f;
+                float clearance = upperBottom - midTop;
+                if (clearance < 2.1f)
+                {
+                    errors.Add("中层平台到上层平台净空只有 " + clearance.ToString("F2") + " unit（应 ≥ 2.1）");
+                }
+                else
+                {
+                    passes.Add("中层→上层净空 " + clearance.ToString("F2") + " unit");
+                }
+            }
         }
 
         private static void CheckPlatform(List<string> errors, List<string> passes, string name, float expectedTop)
@@ -147,7 +182,8 @@ namespace Wuxia.EditorTools
                 return;
             }
 
-            float top = collider.bounds.max.y;
+            // 用 transform 算顶面：改过 localScale 后物理 bounds 可能还没刷新，取 transform 恒定准确
+            float top = platform.transform.position.y + platform.transform.localScale.y * 0.5f;
             if (Mathf.Abs(top - expectedTop) > 0.02f)
             {
                 errors.Add("平台 " + name + " 顶面 y 应为 " + expectedTop + "，实为 " + top.ToString("F3"));
@@ -820,6 +856,31 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("木桩碰撞体为实体（不会穿过地面，且能被 OverlapBox 查到）");
+            }
+
+            GameObject systems = GameObject.Find("Systems");
+            DebugPanel panel = systems != null ? systems.GetComponent<DebugPanel>() : null;
+            if (panel != null)
+            {
+                SerializedObject panelSerialized = new SerializedObject(panel);
+                SerializedProperty sources = panelSerialized.FindProperty("_sourceBehaviours");
+                bool hasDummySource = false;
+                for (int i = 0; i < sources.arraySize; i++)
+                {
+                    if (sources.GetArrayElementAtIndex(i).objectReferenceValue == training)
+                    {
+                        hasDummySource = true;
+                    }
+                }
+
+                if (!hasDummySource)
+                {
+                    errors.Add("调试面板没注册木桩分区，看不到木桩血量与受击次数");
+                }
+                else
+                {
+                    passes.Add("调试面板已注册木桩分区（可看血量 / 受击次数 / 复活）");
+                }
             }
         }
     }

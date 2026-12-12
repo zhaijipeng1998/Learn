@@ -17,6 +17,15 @@ namespace Wuxia.Combat
         public bool IsActive { get { return _isActive; } }
         public float Remaining { get { return _remaining; } }
 
+        private void Awake()
+        {
+            // 安全网：上一轮 Play 里如果时间被压到 0 且没恢复，进场景时强制拉回 1
+            if (Time.timeScale <= 0f)
+            {
+                Time.timeScale = 1f;
+            }
+        }
+
         /// <summary>冻结指定秒数；已在冻结中则延长到更长的剩余时间。</summary>
         public void Freeze(float seconds)
         {

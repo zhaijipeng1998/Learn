@@ -15,6 +15,7 @@ namespace Wuxia.Combat
         [SerializeField] private DamageResolver _resolver;
         [SerializeField] private LayerMask _targetMask;
         [SerializeField] private int _maxTargetsPerAttack = 8;
+        [SerializeField] private bool _logHits = true;
 
         private readonly Collider2D[] _buffer = new Collider2D[16];
         private readonly List<Collider2D> _alreadyHit = new List<Collider2D>();
@@ -23,6 +24,7 @@ namespace Wuxia.Combat
         private int _facing = 1;
         private bool _isActive;
         private int _hitCount;
+        private bool _loggedWindow;
 
         public bool IsActive { get { return _isActive; } }
         public int HitCount { get { return _hitCount; } }
@@ -37,11 +39,16 @@ namespace Wuxia.Combat
             _alreadyHit.Clear();
             _hitCount = 0;
             _isActive = false;
+            _loggedWindow = false;
         }
 
         public void SetActiveWindow(bool isActive)
         {
             _isActive = isActive;
+            if (isActive)
+            {
+                _loggedWindow = false;
+            }
         }
 
         /// <summary>判定窗内每帧调用一次；同一目标不会重复结算。</summary>
@@ -54,6 +61,15 @@ namespace Wuxia.Combat
 
             Vector2 center = GetWorldCenter();
             int count = Physics2D.OverlapBoxNonAlloc(center, _data.HitboxSize, 0f, _buffer, _targetMask);
+
+            // 每次判定窗只打一条诊断日志：能直接区分「框没盖住」与「盖住了但类型不对」
+            if (_logHits && !_loggedWindow)
+            {
+                _loggedWindow = true;
+                Debug.Log("[Hitbox] 判定窗首帧：OverlapBox 命中 " + count + " 个碰撞体"
+                    + "，中心 " + center + "，尺寸 " + _data.HitboxSize
+                    + "，层掩码 " + _targetMask.value + "，朝向 " + _facing);
+            }
             for (int i = 0; i < count; i++)
             {
                 Collider2D collider = _buffer[i];

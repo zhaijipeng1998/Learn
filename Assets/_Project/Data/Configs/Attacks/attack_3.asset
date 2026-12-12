@@ -25,5 +25,5 @@ MonoBehaviour:
   _hitboxOffset: {x: 1.1, y: 0}
   _knockbackDistance: 3
   _knockbackDuration: 0.1
-  _launchTime: 0.1
+  _launchTime: 0
   _isAirAttack: 0

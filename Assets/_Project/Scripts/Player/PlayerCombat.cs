@@ -23,6 +23,7 @@ namespace Wuxia.Player
         [SerializeField] private AttackData _launchAttack;
         [SerializeField] private AttackData _airAttack;
         [SerializeField] private float _defaultComboWindow = 0.35f;
+        [SerializeField] private bool _logCombatEvents = true;
 
         private enum AttackPhase
         {
@@ -183,7 +184,18 @@ namespace Wuxia.Player
 
             if (data == null)
             {
+                if (_logCombatEvents)
+                {
+                    Debug.LogWarning("[Combat] 收到攻击输入，但招式资产未挂（isGrounded=" + isGrounded
+                        + " up=" + _input.IsUpHeld + "）");
+                }
+
                 return;
+            }
+
+            if (_logCombatEvents)
+            {
+                Debug.Log("[Combat] 起手 " + data.DisplayName + "（前摇 " + data.Startup + " s）");
             }
 
             BeginAttack(data);
@@ -312,6 +324,14 @@ namespace Wuxia.Player
             if (_innerPower != null && _current != null)
             {
                 _innerPower.Gain(_current.InnerPowerGain);
+            }
+
+            if (_logCombatEvents)
+            {
+                Debug.Log("[Combat] 命中 " + (info.AttackId != null ? info.AttackId : "?")
+                    + "  伤害 " + info.Amount
+                    + "  连段 " + _completedSegments
+                    + "  内力 " + (_innerPower != null ? _innerPower.Current.ToString("F1") : "-"));
             }
 
             if (OnHitLanded != null)

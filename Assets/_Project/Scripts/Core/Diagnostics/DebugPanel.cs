@@ -81,12 +81,14 @@ namespace Wuxia.Core.Diagnostics
             GUILayout.BeginVertical();
 
             GUILayout.Label("FPS  " + Mathf.RoundToInt(_smoothFps) + "   帧时 " + (1000f / Mathf.Max(0.01f, _smoothFps)).ToString("F2") + " ms");
-            GUILayout.Label("时间缩放 " + Time.timeScale.ToString("F2"));
+            GUILayout.Label("时间缩放 " + Time.timeScale.ToString("F2")
+                + (Time.timeScale < 0.99f ? "  ← 被改动过，拖回 1.00 才正常" : string.Empty));
 
-            float timeScale = GUILayout.HorizontalSlider(Time.timeScale, 0f, 2f);
+            // 下限 0.2：不小心点到滑条最左会把整个游戏停住，排查起来极难
+            float timeScale = GUILayout.HorizontalSlider(Time.timeScale, 0.2f, 2f);
             if (!Mathf.Approximately(timeScale, Time.timeScale))
             {
-                Time.timeScale = Mathf.Round(timeScale * 20f) / 20f;
+                Time.timeScale = Mathf.Clamp(Mathf.Round(timeScale * 20f) / 20f, 0.2f, 2f);
             }
 
             GUILayout.Space(4f);

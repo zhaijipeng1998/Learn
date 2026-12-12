@@ -3,6 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Wuxia.Combat;
+using Wuxia.Core.Diagnostics;
 using Wuxia.Core.Presentation;
 using Wuxia.Enemies;
 using Wuxia.Player;
@@ -65,7 +66,53 @@ namespace Wuxia.EditorTools
             }
 
             // 数值也算「是否已升级」：招式资产被改错时自动重跑，避免只补组件不补数值
-            return AttackAssetsMatchSpec();
+            if (!AttackAssetsMatchSpec())
+            {
+                return false;
+            }
+
+            // 地形净空不足会让角色走不到木桩下面（头顶与平台底共面）
+            if (!SceneUpgradeB.TerrainClearanceOk())
+            {
+                return false;
+            }
+
+            // 调试面板要把木桩分区挂上，否则看不到木桩血量
+            return DebugPanelHasDummySource();
+        }
+
+        private static bool DebugPanelHasDummySource()
+        {
+            GameObject systems = GameObject.Find(SYSTEMS);
+            GameObject dummy = GameObject.Find(DUMMY);
+            if (systems == null || dummy == null)
+            {
+                return false;
+            }
+
+            DebugPanel panel = systems.GetComponent<DebugPanel>();
+            TrainingDummy source = dummy.GetComponent<TrainingDummy>();
+            if (panel == null || source == null)
+            {
+                return false;
+            }
+
+            SerializedObject panelSerialized = new SerializedObject(panel);
+            SerializedProperty sources = panelSerialized.FindProperty("_sourceBehaviours");
+            if (sources == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < sources.arraySize; i++)
+            {
+                if (sources.GetArrayElementAtIndex(i).objectReferenceValue == source)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool AttackAssetsMatchSpec()
@@ -475,7 +522,49 @@ namespace Wuxia.EditorTools
             ProjectBootstrap.SetObjectField(resolver, "_cameraShake", shake);
             ProjectBootstrap.SetObjectField(resolver, "_inkSplash", inkSplash);
 
+            WireDebugPanelSources();
+
             return changed;
+        }
+
+        /// <summary>把主角与木桩两个调试分区注册到面板上（幂等覆盖）。</summary>
+        private static void WireDebugPanelSources()
+        {
+            GameObject systems = GameObject.Find(SYSTEMS);
+            if (systems == null)
+            {
+                return;
+            }
+
+            DebugPanel panel = systems.GetComponent<DebugPanel>();
+            if (panel == null)
+            {
+                return;
+            }
+
+            System.Collections.Generic.List<Object> sources = new System.Collections.Generic.List<Object>();
+
+            GameObject player = GameObject.Find(PLAYER);
+            if (player != null)
+            {
+                PlayerDebugSource playerSource = player.GetComponent<PlayerDebugSource>();
+                if (playerSource != null)
+                {
+                    sources.Add(playerSource);
+                }
+            }
+
+            GameObject dummy = GameObject.Find(DUMMY);
+            if (dummy != null)
+            {
+                TrainingDummy dummySource = dummy.GetComponent<TrainingDummy>();
+                if (dummySource != null)
+                {
+                    sources.Add(dummySource);
+                }
+            }
+
+            ProjectBootstrap.SetObjectArrayField(panel, "_sourceBehaviours", sources.ToArray());
         }
 
         // ---------------- 玩家战斗 ----------------

@@ -29,6 +29,8 @@ MonoBehaviour:
   _projectileSpeed: 1
   _projectileDamage: 0
   _telegraphTime: 0
+  _arrowFlightTime: 0.7
+  _arrowGravity: 30
   _shieldFrontReduction: 0.7
   _zoneDps: 0
   _zoneRadius: 1.6
@@ -36,3 +38,5 @@ MonoBehaviour:
   _zoneInterval: 3
   _detectRange: 12
   _jumpCooldown: 2.2
+  _entranceSpeed: 6
+  _stanceDistance: 5

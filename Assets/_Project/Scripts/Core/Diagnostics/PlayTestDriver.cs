@@ -319,6 +319,40 @@ namespace Wuxia.Core.Diagnostics
 
                 EnemyBase enemy = FindFirst<EnemyBase>();
                 Check("能取到场上敌人对象", enemy != null);
+
+                // 物理化验证：每只敌人都必须站在某一层台面上（允许被击飞到别层，但不许悬空/坠落）
+                EnemyBase[] allEnemies = UnityEngine.Object.FindObjectsOfType<EnemyBase>();
+                int offGround = 0;
+                float worstGap = 0f;
+
+                for (int i = 0; i < allEnemies.Length; i++)
+                {
+                    EnemyBase e = allEnemies[i];
+                    if (e == null || e.IsDead || e.Data == null)
+                    {
+                        continue;
+                    }
+
+                    float half = e.Data.Size.y * 0.5f;
+                    float y = e.transform.position.y;
+                    float gap = Mathf.Min(
+                        Mathf.Abs(y - (LevelLayers.GROUND_TOP + half)),
+                        Mathf.Min(Mathf.Abs(y - (LevelLayers.MID_TOP + half)),
+                            Mathf.Abs(y - (LevelLayers.UPPER_TOP + half))));
+
+                    if (gap > worstGap)
+                    {
+                        worstGap = gap;
+                    }
+
+                    if (gap > 0.4f)
+                    {
+                        offGround++;
+                    }
+                }
+
+                Check("敌人均站在台面上（" + allEnemies.Length + " 只，最大偏差 " + worstGap.ToString("F2") + "）",
+                    offGround == 0);
                 if (enemy != null && enemy.Health != null)
                 {
                     int healthBefore = enemy.Health.Current;

@@ -2,7 +2,7 @@
 
 交付时间：2026-12-12
 存档：提交见 `git log`，标签 `save-009`
-验证：静态自检 **72 项全过**、运行时断言 **65 项全过**、编译 **0 error CS**、工程自检 **0 错误 0 警告**（需求覆盖率 15/15）
+验证：静态自检 **72 项全过**、运行时断言 **65 项全过**（气条按锚点宽度收缩已实测）、编译 **0 error CS**、工程自检 **0 错误 0 警告**（需求覆盖率 15/15）
 
 ---
 
@@ -65,8 +65,15 @@
 真正原因是**视觉分辨率不够**：900 血、普攻 8/8/14，一刀只掉 0.9%–1.6%，
 在 780 px 的血条上只有 7–12 px，肉眼几乎看不出。
 
-处置：血条内叠加「当前 / 上限」数字（如 `870 / 900`），每次命中都能读到变化；
-`BossBase` 改为下发实数（`SetBossHealth(current, max)`），并暴露 `BossFillAmount` 供断言。
+处置分两层：
+
+1. **血条内叠加「当前 / 上限」数字**（如 `870 / 900`），每次命中都能读到变化；
+   `BossBase` 改为下发实数（`SetBossHealth(current, max)`）。
+2. **修掉气条根本画不出来的问题**：`UiFactory.CreatePanel` 生成的是**没有 sprite 的 Image**，
+   而 `Image.Type.Filled` 必须有 sprite 才会按 `fillAmount` 生成几何 —— 没有 sprite 时它永远画满，
+   所以「空槽」从来没出现过（玩家生命条、内力条、BOSS 血条同此问题）。
+   改为 `UiFactory.SetHorizontalRatio(rect, ratio)`：直接改锚点宽度，不依赖 sprite。
+   `BossFillAmount` 也改为读 `rectTransform.anchorMax.x`，测试量到的就是真实视觉宽度。
 
 ## 三、流程接线
 

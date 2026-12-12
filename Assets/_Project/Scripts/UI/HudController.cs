@@ -102,7 +102,7 @@ namespace Wuxia.UI
 
             if (_bossFill != null)
             {
-                _bossFill.fillAmount = 1f;
+                UiFactory.SetHorizontalRatio(_bossFill.rectTransform, 1f);
             }
 
             if (_bossPhase != null)
@@ -118,7 +118,7 @@ namespace Wuxia.UI
         }
 
         /// <summary>BOSS 血条当前填充量（0~1，测试/调试用）。</summary>
-        public float BossFillAmount { get { return _bossFill != null ? _bossFill.fillAmount : -1f; } }
+        public float BossFillAmount { get { return _bossFill != null ? _bossFill.rectTransform.anchorMax.x : -1f; } }
 
         /// <summary>
         /// 传实数而不是比例：BOSS 血量高、单刀伤害低，只靠条形长度很难看出在掉血，
@@ -128,7 +128,7 @@ namespace Wuxia.UI
         {
             if (_bossFill != null)
             {
-                _bossFill.fillAmount = max > 0 ? Mathf.Clamp01((float)current / max) : 0f;
+                UiFactory.SetHorizontalRatio(_bossFill.rectTransform, max > 0 ? (float)current / max : 0f);
             }
 
             if (_bossHealthLabel != null)
@@ -183,7 +183,7 @@ namespace Wuxia.UI
                     if (_healthFill != null)
                     {
                         float ratio = _health.MaxHealth > 0 ? (float)_health.Current / _health.MaxHealth : 0f;
-                        _healthFill.fillAmount = Mathf.Clamp01(ratio);
+                        UiFactory.SetHorizontalRatio(_healthFill.rectTransform, ratio);
                     }
 
                     if (_healthLabel != null)
@@ -201,7 +201,7 @@ namespace Wuxia.UI
                     _lastInner = inner;
                     if (_innerFill != null)
                     {
-                        _innerFill.fillAmount = Mathf.Clamp01(_innerPower.Ratio);
+                        UiFactory.SetHorizontalRatio(_innerFill.rectTransform, _innerPower.Ratio);
                     }
 
                     if (_innerLabel != null)
@@ -230,28 +230,22 @@ namespace Wuxia.UI
             Transform root = canvas.transform;
 
             // 左下角：生命条
-            Image healthBg = UiFactory.CreatePanel(root, "HealthBarBg", new Color(0f, 0f, 0f, 0.35f));
+            Image healthBg = UiFactory.CreatePanel(root, "HealthBarBg", new Color(0f, 0f, 0f, 0.62f));
             UiFactory.Anchor(healthBg.rectTransform, Vector2.zero, Vector2.zero, new Vector2(32f, 96f), new Vector2(BAR_WIDTH, BAR_HEIGHT));
 
             _healthFill = UiFactory.CreatePanel(healthBg.transform, "HealthBarFill", UiFactory.Vermilion);
-            UiFactory.Stretch(_healthFill.rectTransform);
-            _healthFill.type = Image.Type.Filled;
-            _healthFill.fillMethod = Image.FillMethod.Horizontal;
-            _healthFill.fillAmount = 1f;
+            UiFactory.SetHorizontalRatio(_healthFill.rectTransform, 1f);
             _healthFill.raycastTarget = false;
 
             _healthLabel = UiFactory.CreateText(healthBg.transform, "HealthLabel", "生命 100 / 100", 16, UiFactory.Paper, TextAnchor.MiddleCenter);
             UiFactory.Stretch(_healthLabel.rectTransform);
 
             // 左下角：内力条
-            Image innerBg = UiFactory.CreatePanel(root, "InnerBarBg", new Color(0f, 0f, 0f, 0.35f));
+            Image innerBg = UiFactory.CreatePanel(root, "InnerBarBg", new Color(0f, 0f, 0f, 0.62f));
             UiFactory.Anchor(innerBg.rectTransform, Vector2.zero, Vector2.zero, new Vector2(32f, 62f), new Vector2(BAR_WIDTH, 18f));
 
             _innerFill = UiFactory.CreatePanel(innerBg.transform, "InnerBarFill", UiFactory.InkGray);
-            UiFactory.Stretch(_innerFill.rectTransform);
-            _innerFill.type = Image.Type.Filled;
-            _innerFill.fillMethod = Image.FillMethod.Horizontal;
-            _innerFill.fillAmount = 0f;
+            UiFactory.SetHorizontalRatio(_innerFill.rectTransform, 0f);
             _innerFill.raycastTarget = false;
 
             _innerLabel = UiFactory.CreateText(innerBg.transform, "InnerLabel", "内力 0 / 100", 14, UiFactory.Paper, TextAnchor.MiddleCenter);
@@ -280,16 +274,13 @@ namespace Wuxia.UI
                 new Vector2(0f, -70f), new Vector2(780f, 30f));
             _bossName.gameObject.SetActive(false);
 
-            _bossBg = UiFactory.CreatePanel(root, "BossBarBg", new Color(0f, 0f, 0f, 0.55f));
+            _bossBg = UiFactory.CreatePanel(root, "BossBarBg", new Color(0f, 0f, 0f, 0.72f));
             UiFactory.Anchor(_bossBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -104f), new Vector2(780f, 22f));
             _bossBg.gameObject.SetActive(false);
 
             _bossFill = UiFactory.CreatePanel(_bossBg.transform, "BossBarFill", UiFactory.Vermilion);
-            UiFactory.Stretch(_bossFill.rectTransform);
-            _bossFill.type = Image.Type.Filled;
-            _bossFill.fillMethod = Image.FillMethod.Horizontal;
-            _bossFill.fillAmount = 1f;
+            UiFactory.SetHorizontalRatio(_bossFill.rectTransform, 1f);
             _bossFill.raycastTarget = false;
 
             _bossHealthLabel = UiFactory.CreateText(_bossBg.transform, "BossHealthLabel", "900 / 900", 15,

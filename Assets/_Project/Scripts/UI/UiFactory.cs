@@ -80,6 +80,21 @@ namespace Wuxia.UI
             rect.offsetMax = Vector2.zero;
         }
 
+        /// <summary>
+        /// 把拉伸矩形按比例裁成「只占左边 ratio 部分」。
+        /// 说明：Image.Type.Filled 需要 sprite 才会按 fillAmount 生成几何，
+        /// 而本工程的气条是没有 sprite 的纯色块，用 fillAmount 会永远画满；
+        /// 改锚点宽度才能可靠表现「空槽」。
+        /// </summary>
+        public static void SetHorizontalRatio(RectTransform rect, float ratio)
+        {
+            float clamped = Mathf.Clamp01(ratio);
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(clamped, 1f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
         public static void Anchor(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchor;

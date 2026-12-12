@@ -28,6 +28,11 @@ namespace Wuxia.Player
         [SerializeField] private float _doubleJumpVelocity = 12f;
         [SerializeField] private float _coyoteTime = 0.1f;
         [SerializeField] private float _jumpBufferTime = 0.1f;
+        [SerializeField] private float _jumpCutMultiplier = 0.5f;
+
+        [Header("单向平台")]
+        [SerializeField] private float _dropThroughIgnoreTime = 0.25f;
+        [SerializeField] private float _dropThroughFallSpeed = 2f;
 
         [Header("冲刺")]
         [SerializeField] private float _dashDistance = 4.5f;
@@ -57,6 +62,9 @@ namespace Wuxia.Player
         public float DoubleJumpVelocity { get { return _doubleJumpVelocity; } }
         public float CoyoteTime { get { return _coyoteTime; } }
         public float JumpBufferTime { get { return _jumpBufferTime; } }
+        public float JumpCutMultiplier { get { return _jumpCutMultiplier; } }
+        public float DropThroughIgnoreTime { get { return _dropThroughIgnoreTime; } }
+        public float DropThroughFallSpeed { get { return _dropThroughFallSpeed; } }
         public float DashDistance { get { return _dashDistance; } }
         public float DashDuration { get { return _dashDuration; } }
         public float DashInvincibleTime { get { return _dashInvincibleTime; } }
@@ -82,6 +90,9 @@ namespace Wuxia.Player
             _doubleJumpVelocity = Mathf.Max(0f, _doubleJumpVelocity);
             _coyoteTime = Mathf.Max(0f, _coyoteTime);
             _jumpBufferTime = Mathf.Max(0f, _jumpBufferTime);
+            _jumpCutMultiplier = Mathf.Clamp(_jumpCutMultiplier, 0f, 1f);
+            _dropThroughIgnoreTime = Mathf.Clamp(_dropThroughIgnoreTime, 0.05f, 0.6f);
+            _dropThroughFallSpeed = Mathf.Max(0f, _dropThroughFallSpeed);
             _dashDistance = Mathf.Max(0f, _dashDistance);
             _dashDuration = Mathf.Max(0.01f, _dashDuration);
             _dashInvincibleTime = Mathf.Clamp(_dashInvincibleTime, 0f, _dashDuration);

@@ -1,10 +1,11 @@
 using UnityEngine;
 using Wuxia.Core.Diagnostics;
+using Wuxia.Core.Presentation;
 
 namespace Wuxia.Player
 {
     /// <summary>
-    /// 把主角运行时数值挂到调试面板上。改的是 PlayerStats 这份运行时拷贝，
+    /// 把主角运行时数值与动作状态挂到调试面板上。改的是 PlayerStats 这份运行时拷贝，
     /// 停止 Play 即复位，不影响 player_config.asset。
     /// @trace UI-001, NUM-001
     /// </summary>
@@ -13,6 +14,7 @@ namespace Wuxia.Player
     {
         [SerializeField] private PlayerController _controller;
         [SerializeField] private PlayerMotor _motor;
+        [SerializeField] private CameraShake _cameraShake;
         [SerializeField] private Vector3 _spawnPoint = new Vector3(-10f, -2.2f, 0f);
 
         public string DebugSectionTitle
@@ -56,13 +58,32 @@ namespace Wuxia.Player
             stats.Gravity = DrawSlider("重力", stats.Gravity, 10f, 120f, "unit/s²");
             stats.FallGravityMultiplier = DrawSlider("下落重力倍率", stats.FallGravityMultiplier, 1f, 3f, "×");
             stats.MaxFallSpeed = DrawSlider("最大下落速度", stats.MaxFallSpeed, 5f, 60f, "unit/s");
+            stats.JumpVelocity = DrawSlider("一段跳初速", stats.JumpVelocity, 5f, 22f, "unit/s");
+            stats.DoubleJumpVelocity = DrawSlider("二段跳初速", stats.DoubleJumpVelocity, 5f, 20f, "unit/s");
+            stats.CoyoteTime = DrawSlider("土狼时间", stats.CoyoteTime, 0f, 0.3f, "s");
+            stats.JumpBufferTime = DrawSlider("跳跃缓冲", stats.JumpBufferTime, 0f, 0.3f, "s");
+            stats.JumpCutMultiplier = DrawSlider("松键截断倍率", stats.JumpCutMultiplier, 0f, 1f, "×");
 
             GUILayout.Space(4f);
-            string velocityX = _motor != null ? _motor.VelocityX.ToString("F2") : "-";
-            string velocityY = _motor != null ? _motor.VelocityY.ToString("F2") : "-";
             GUILayout.Label("状态  " + controller.State.ToString()
-                + "    水平速度  " + velocityX
-                + "    竖直速度  " + velocityY);
+                + "    水平速度  " + FormatVelocity(_motor != null ? _motor.VelocityX : 0f)
+                + "    竖直速度  " + FormatVelocity(_motor != null ? _motor.VelocityY : 0f));
+            GUILayout.Label("落地  " + FormatBool(_motor != null && _motor.IsGrounded)
+                + "    单向平台  " + FormatBool(_motor != null && _motor.IsOnOneWayPlatform));
+
+            if (controller.Jump != null)
+            {
+                GUILayout.Label("跳跃次数  " + controller.Jump.JumpsUsed
+                    + "    土狼剩余  " + controller.Jump.CoyoteRemaining.ToString("F2")
+                    + "    缓冲剩余  " + controller.Jump.BufferRemaining.ToString("F2"));
+            }
+
+            if (controller.Dash != null)
+            {
+                GUILayout.Label("冲刺  " + (controller.Dash.IsDashing ? "进行中" : "待机")
+                    + "    无敌  " + FormatBool(controller.Dash.IsInvincible)
+                    + "    冷却  " + controller.Dash.CooldownRemaining.ToString("F2") + " s");
+            }
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("还原为资产值"))
@@ -76,6 +97,37 @@ namespace Wuxia.Player
             }
 
             GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            CameraShake shake = _cameraShake;
+            bool hasShake = shake != null;
+            GUI.enabled = hasShake;
+            if (GUILayout.Button("测试镜头震动"))
+            {
+                shake.PlayHitShake();
+            }
+
+            GUI.enabled = true;
+            if (GUILayout.Button("冲刺冷却清零"))
+            {
+                // 通过「命中减 CD」的下限路径最快地把冷却压到 0.3 s 以内
+                if (controller.Dash != null)
+                {
+                    controller.Dash.NotifyHitEnemy();
+                }
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
+        private static string FormatVelocity(float value)
+        {
+            return value.ToString("F2");
+        }
+
+        private static string FormatBool(bool value)
+        {
+            return value ? "是" : "否";
         }
 
         private static float DrawSlider(string label, float value, float min, float max, string unit)

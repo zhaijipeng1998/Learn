@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Wuxia.Core.Diagnostics;
+using Wuxia.Core.Presentation;
 using Wuxia.Input;
 using Wuxia.Player;
 
@@ -24,16 +25,16 @@ namespace Wuxia.EditorTools
         [MenuItem("Tools/武侠肉鸽/校验 MainGame 场景", false, 30)]
         public static void ValidateFromMenu()
         {
-            RunValidation();
+            ValidateAndLog();
         }
 
         public static void ValidateBatch()
         {
-            bool passed = RunValidation();
+            bool passed = ValidateAndLog();
             EditorApplication.Exit(passed ? 0 : 1);
         }
 
-        private static bool RunValidation()
+        public static bool ValidateAndLog()
         {
             List<string> errors = new List<string>();
             List<string> passes = new List<string>();
@@ -52,6 +53,9 @@ namespace Wuxia.EditorTools
             ValidateSystems(errors, passes);
             ValidateConfig(errors, passes);
             ValidateInputAsset(errors, passes);
+            ValidateOneWayPlatforms(errors, passes);
+            ValidatePlayerAbilities(errors, passes);
+            ValidateCameraShake(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -299,6 +303,189 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("PlayerConfig 关键数值与 Game.md 一致（7 / 45 / 15 / 12 / 4.5）");
+            }
+
+            if (Mathf.Abs(config.JumpCutMultiplier - 0.5f) > EPS
+                || Mathf.Abs(config.DropThroughIgnoreTime - 0.25f) > EPS)
+            {
+                errors.Add("PlayerConfig 的 B 轮新增参数异常: JumpCutMultiplier=" + config.JumpCutMultiplier
+                    + " DropThroughIgnoreTime=" + config.DropThroughIgnoreTime);
+            }
+            else
+            {
+                passes.Add("B 轮新增参数就位（松键截断 0.5 / 穿平台忽略 0.25 s）");
+            }
+        }
+
+        /// <summary>B 轮：Ground 必须是实体，Mid_/Upper_ 必须是单向平台。</summary>
+        private static void ValidateOneWayPlatforms(List<string> errors, List<string> passes)
+        {
+            string[] oneWayNames = { "Mid_Left", "Mid_Right", "Upper_Left", "Upper_Right" };
+            int oneWayCount = 0;
+            for (int i = 0; i < oneWayNames.Length; i++)
+            {
+                GameObject platform = GameObject.Find(oneWayNames[i]);
+                if (platform == null)
+                {
+                    errors.Add("缺少平台 " + oneWayNames[i]);
+                    continue;
+                }
+
+                PlatformEffector2D effector = platform.GetComponent<PlatformEffector2D>();
+                BoxCollider2D collider = platform.GetComponent<BoxCollider2D>();
+                if (effector == null)
+                {
+                    errors.Add("平台 " + oneWayNames[i] + " 没有 PlatformEffector2D，跳不上去也穿不下去");
+                    continue;
+                }
+
+                if (!effector.useOneWay)
+                {
+                    errors.Add("平台 " + oneWayNames[i] + " 的 effector 未开启 useOneWay");
+                    continue;
+                }
+
+                if (collider == null || !collider.usedByEffector)
+                {
+                    errors.Add("平台 " + oneWayNames[i] + " 的碰撞体 usedByEffector 为 false，effector 不生效");
+                    continue;
+                }
+
+                oneWayCount++;
+            }
+
+            if (oneWayCount == oneWayNames.Length)
+            {
+                passes.Add("4 块中/上层平台均为单向（useOneWay + usedByEffector）");
+            }
+
+            GameObject ground = GameObject.Find("Ground");
+            if (ground == null)
+            {
+                errors.Add("缺少 Ground");
+                return;
+            }
+
+            PlatformEffector2D groundEffector = ground.GetComponent<PlatformEffector2D>();
+            BoxCollider2D groundCollider = ground.GetComponent<BoxCollider2D>();
+            if (groundEffector != null)
+            {
+                errors.Add("Ground 不该挂 PlatformEffector2D（地面应为实体，禁止 S 键穿透）");
+            }
+            else if (groundCollider != null && groundCollider.usedByEffector)
+            {
+                errors.Add("Ground 的 usedByEffector 应为 false");
+            }
+            else
+            {
+                passes.Add("Ground 为实体平台，S 键穿不下去");
+            }
+        }
+
+        /// <summary>B 轮：跳跃 / 冲刺 / 穿平台三个能力挂好且接线完整。</summary>
+        private static void ValidatePlayerAbilities(List<string> errors, List<string> passes)
+        {
+            GameObject player = GameObject.Find("Player");
+            if (player == null)
+            {
+                errors.Add("场景里没有 Player");
+                return;
+            }
+
+            PlayerJump jump = player.GetComponent<PlayerJump>();
+            PlayerDash dash = player.GetComponent<PlayerDash>();
+            PlayerDropThrough dropThrough = player.GetComponent<PlayerDropThrough>();
+            PlayerController controller = player.GetComponent<PlayerController>();
+
+            if (jump == null || dash == null || dropThrough == null)
+            {
+                errors.Add("Player 缺少 B 轮能力组件: Jump=" + (jump != null)
+                    + " Dash=" + (dash != null) + " DropThrough=" + (dropThrough != null));
+                return;
+            }
+
+            if (controller == null)
+            {
+                errors.Add("Player 上没有 PlayerController");
+                return;
+            }
+
+            SerializedObject controllerSerialized = new SerializedObject(controller);
+            Object jumpRef = controllerSerialized.FindProperty("_jump").objectReferenceValue;
+            Object dashRef = controllerSerialized.FindProperty("_dash").objectReferenceValue;
+            Object dropRef = controllerSerialized.FindProperty("_dropThrough").objectReferenceValue;
+            if (jumpRef == null || dashRef == null || dropRef == null)
+            {
+                errors.Add("PlayerController 有引用未接: jump=" + (jumpRef != null)
+                    + " dash=" + (dashRef != null) + " drop=" + (dropRef != null));
+            }
+            else
+            {
+                passes.Add("PlayerController 已接上 Jump / Dash / DropThrough");
+            }
+
+            SerializedObject jumpSerialized = new SerializedObject(jump);
+            if (jumpSerialized.FindProperty("_body").objectReferenceValue == null)
+            {
+                errors.Add("PlayerJump._body 未接 Rigidbody2D");
+            }
+
+            SerializedObject dashSerialized = new SerializedObject(dash);
+            if (dashSerialized.FindProperty("_body").objectReferenceValue == null)
+            {
+                errors.Add("PlayerDash._body 未接 Rigidbody2D");
+            }
+
+            SerializedObject dropSerialized = new SerializedObject(dropThrough);
+            if (dropSerialized.FindProperty("_playerCollider").objectReferenceValue == null)
+            {
+                errors.Add("PlayerDropThrough._playerCollider 未接碰撞体");
+            }
+            else
+            {
+                passes.Add("跳跃 / 冲刺 / 穿平台的 Rigidbody2D 与碰撞体接线完整");
+            }
+        }
+
+        /// <summary>B 轮：镜头震动组件在位且能拿到相机自身 transform。</summary>
+        private static void ValidateCameraShake(List<string> errors, List<string> passes)
+        {
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                errors.Add("找不到 Main Camera");
+                return;
+            }
+
+            CameraShake shake = camera.GetComponent<CameraShake>();
+            if (shake == null)
+            {
+                errors.Add("Main Camera 上没有 CameraShake，受击震动无法触发");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(shake);
+            if (serialized.FindProperty("_cameraTransform").objectReferenceValue == null)
+            {
+                errors.Add("CameraShake._cameraTransform 未接相机");
+            }
+            else
+            {
+                passes.Add("CameraShake 已挂在 Main Camera 且接线完整");
+            }
+
+            GameObject player = GameObject.Find("Player");
+            if (player != null)
+            {
+                PlayerDebugSource debugSource = player.GetComponent<PlayerDebugSource>();
+                if (debugSource != null)
+                {
+                    SerializedObject debugSerialized = new SerializedObject(debugSource);
+                    if (debugSerialized.FindProperty("_cameraShake").objectReferenceValue != null)
+                    {
+                        passes.Add("调试面板的「测试镜头震动」按钮可用");
+                    }
+                }
             }
         }
 

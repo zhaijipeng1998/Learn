@@ -306,6 +306,10 @@ namespace Wuxia.EditorTools
 
             CreatePlayer(square, config, inputAsset);
 
+            // B 轮能力（单向平台 / 跳跃 / 冲刺 / 穿平台 / 镜头震动）由同一份升级逻辑补齐，
+            // 保证「从零重建」与「对已有场景升级」两条路径产物一致
+            SceneUpgradeB.Apply(scene);
+
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, SCENE_PATH);
             if (!saved)
@@ -446,7 +450,7 @@ namespace Wuxia.EditorTools
 
         // ---------------- 序列化字段赋值 ----------------
 
-        private static void SetObjectField(UnityEngine.Object target, string fieldName, UnityEngine.Object value)
+        internal static void SetObjectField(UnityEngine.Object target, string fieldName, UnityEngine.Object value)
         {
             SerializedObject serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(fieldName);
@@ -460,7 +464,7 @@ namespace Wuxia.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void SetIntField(UnityEngine.Object target, string fieldName, int value)
+        internal static void SetIntField(UnityEngine.Object target, string fieldName, int value)
         {
             SerializedObject serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(fieldName);
@@ -474,7 +478,7 @@ namespace Wuxia.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void SetObjectArrayField(UnityEngine.Object target, string fieldName, UnityEngine.Object[] values)
+        internal static void SetObjectArrayField(UnityEngine.Object target, string fieldName, UnityEngine.Object[] values)
         {
             SerializedObject serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(fieldName);

@@ -30,7 +30,7 @@
     {
       "level": "info",
       "check": "metaPairing",
-      "message": "22 个文件与 24 个目录的元数据配对完整",
+      "message": "28 个文件与 25 个目录的元数据配对完整",
       "path": "",
       "hint": "",
       "files": []
@@ -38,7 +38,7 @@
     {
       "level": "info",
       "check": "guidUnique",
-      "message": "46 个 GUID 全部唯一",
+      "message": "53 个 GUID 全部唯一",
       "path": "",
       "hint": "",
       "files": []
@@ -62,7 +62,7 @@
     {
       "level": "info",
       "check": "csharp",
-      "message": "检查了 13 个 C# 脚本",
+      "message": "检查了 19 个 C# 脚本",
       "path": "",
       "hint": "",
       "files": []
@@ -70,7 +70,7 @@
     {
       "level": "info",
       "check": "danglingGuids",
-      "message": "35 个被引用的 GUID 全部可在 Assets 中解析",
+      "message": "39 个被引用的 GUID 全部可在 Assets 中解析",
       "path": "",
       "hint": "",
       "files": []
@@ -94,7 +94,7 @@
     {
       "level": "info",
       "check": "compileLog",
-      "message": "未在日志中发现编译错误（解析 bootstrap.log）",
+      "message": "未提供编译日志，跳过（加 --compile-log 可校验真实编译结果）",
       "path": "",
       "hint": "",
       "files": []

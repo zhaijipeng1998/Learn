@@ -21,6 +21,12 @@ namespace Wuxia.Player
         /// <summary>脚下是否有可站立的地形。由 RefreshGrounded 每帧刷新。</summary>
         public bool IsGrounded { get; private set; }
 
+        /// <summary>当前踩着的碰撞体，下坠穿平台需要精确到那一个平台。</summary>
+        public Collider2D CurrentGroundCollider { get; private set; }
+
+        /// <summary>当前踩的是否单向平台（由碰撞体上是否挂 PlatformEffector2D 判定）。</summary>
+        public bool IsOnOneWayPlatform { get; private set; }
+
         public float VelocityX
         {
             get
@@ -67,6 +73,8 @@ namespace Wuxia.Player
             if (_bodyCollider == null || _stats == null)
             {
                 IsGrounded = false;
+                CurrentGroundCollider = null;
+                IsOnOneWayPlatform = false;
                 return;
             }
 
@@ -75,15 +83,39 @@ namespace Wuxia.Player
             float distance = _groundCheckExtra + 0.02f;
             float inset = Mathf.Min(_groundCheckInset, bounds.extents.x * 0.5f);
 
-            IsGrounded = CastDown(bounds.min.x + inset, originY, distance)
-                || CastDown(bounds.center.x, originY, distance)
-                || CastDown(bounds.max.x - inset, originY, distance);
+            // 三条射线依次探测，记下第一个命中的平台（左脚 → 中间 → 右脚）
+            RaycastHit2D hit = CastDown(bounds.min.x + inset, originY, distance);
+            if (hit.collider == null)
+            {
+                hit = CastDown(bounds.center.x, originY, distance);
+            }
+
+            if (hit.collider == null)
+            {
+                hit = CastDown(bounds.max.x - inset, originY, distance);
+            }
+
+            IsGrounded = hit.collider != null;
+            CurrentGroundCollider = hit.collider;
+            IsOnOneWayPlatform = hit.collider != null && hit.collider.GetComponent<PlatformEffector2D>() != null;
         }
 
-        private bool CastDown(float x, float y, float distance)
+        private RaycastHit2D CastDown(float x, float y, float distance)
         {
-            RaycastHit2D hit = Physics2D.Raycast(new Vector2(x, y), Vector2.down, distance, _groundMask);
-            return hit.collider != null;
+            return Physics2D.Raycast(new Vector2(x, y), Vector2.down, distance, _groundMask);
+        }
+
+        /// <summary>直接设定竖直速度，供跳跃、穿平台与死亡回滚使用。</summary>
+        public void SetVerticalVelocity(float velocityY)
+        {
+            if (_body == null)
+            {
+                return;
+            }
+
+            Vector2 velocity = _body.velocity;
+            velocity.y = velocityY;
+            _body.velocity = velocity;
         }
 
         /// <summary>水平速度向目标推进；地面与空中的控制强度不同（空中乘 AirControl）。</summary>

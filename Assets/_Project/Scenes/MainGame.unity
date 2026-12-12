@@ -263,6 +263,7 @@ GameObject:
   - component: {fileID: 245000731}
   - component: {fileID: 245000733}
   - component: {fileID: 245000732}
+  - component: {fileID: 245000734}
   m_Layer: 8
   m_Name: Mid_Left
   m_TagString: Untagged
@@ -315,7 +316,7 @@ BoxCollider2D:
     serializedVersion: 2
     m_Bits: 4294967295
   m_IsTrigger: 0
-  m_UsedByEffector: 0
+  m_UsedByEffector: 1
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
@@ -382,6 +383,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!251 &245000734
+PlatformEffector2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 245000730}
+  m_Enabled: 1
+  m_UseColliderMask: 1
+  m_ColliderMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RotationalOffset: 0
+  m_UseOneWay: 1
+  m_UseOneWayGrouping: 0
+  m_SurfaceArc: 180
+  m_UseSideFriction: 0
+  m_UseSideBounce: 0
+  m_SideArc: 1
 --- !u!1 &323473734
 GameObject:
   m_ObjectHideFlags: 0
@@ -393,6 +413,7 @@ GameObject:
   - component: {fileID: 323473735}
   - component: {fileID: 323473737}
   - component: {fileID: 323473736}
+  - component: {fileID: 323473738}
   m_Layer: 8
   m_Name: Mid_Right
   m_TagString: Untagged
@@ -445,7 +466,7 @@ BoxCollider2D:
     serializedVersion: 2
     m_Bits: 4294967295
   m_IsTrigger: 0
-  m_UsedByEffector: 0
+  m_UsedByEffector: 1
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
@@ -512,6 +533,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!251 &323473738
+PlatformEffector2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 323473734}
+  m_Enabled: 1
+  m_UseColliderMask: 1
+  m_ColliderMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RotationalOffset: 0
+  m_UseOneWay: 1
+  m_UseOneWayGrouping: 0
+  m_SurfaceArc: 180
+  m_UseSideFriction: 0
+  m_UseSideBounce: 0
+  m_SideArc: 1
 --- !u!1 &440641231
 GameObject:
   m_ObjectHideFlags: 0
@@ -624,6 +664,7 @@ GameObject:
   - component: {fileID: 647884164}
   - component: {fileID: 647884166}
   - component: {fileID: 647884165}
+  - component: {fileID: 647884167}
   m_Layer: 8
   m_Name: Upper_Left
   m_TagString: Untagged
@@ -676,7 +717,7 @@ BoxCollider2D:
     serializedVersion: 2
     m_Bits: 4294967295
   m_IsTrigger: 0
-  m_UsedByEffector: 0
+  m_UsedByEffector: 1
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
@@ -743,6 +784,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!251 &647884167
+PlatformEffector2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647884163}
+  m_Enabled: 1
+  m_UseColliderMask: 1
+  m_ColliderMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RotationalOffset: 0
+  m_UseOneWay: 1
+  m_UseOneWayGrouping: 0
+  m_SurfaceArc: 180
+  m_UseSideFriction: 0
+  m_UseSideBounce: 0
+  m_SideArc: 1
 --- !u!1 &777568939
 GameObject:
   m_ObjectHideFlags: 0
@@ -758,6 +818,9 @@ GameObject:
   - component: {fileID: 777568941}
   - component: {fileID: 777568944}
   - component: {fileID: 777568940}
+  - component: {fileID: 777568949}
+  - component: {fileID: 777568948}
+  - component: {fileID: 777568947}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -779,6 +842,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _controller: {fileID: 777568944}
   _motor: {fileID: 777568941}
+  _cameraShake: {fileID: 1217316732}
   _spawnPoint: {x: -10, y: -2.2, z: 0}
 --- !u!114 &777568941
 MonoBehaviour:
@@ -886,6 +950,9 @@ MonoBehaviour:
   _input: {fileID: 440641233}
   _config: {fileID: 11400000, guid: 0bab32870d3b9f845852b3876bf3befd, type: 2}
   _motor: {fileID: 777568941}
+  _jump: {fileID: 777568949}
+  _dash: {fileID: 777568948}
+  _dropThrough: {fileID: 777568947}
   _initialState: 0
 --- !u!212 &777568945
 SpriteRenderer:
@@ -954,6 +1021,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &777568947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777568939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1ea8c88612a07479f4eb878f5a0c75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _playerCollider: {fileID: 777568942}
+--- !u!114 &777568948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777568939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91c05f6dd8b2e74428ee52e7dc9856ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _body: {fileID: 777568943}
+--- !u!114 &777568949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777568939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50ccf96704f48594ca9f31db2a145b85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _body: {fileID: 777568943}
 --- !u!1 &1217316727
 GameObject:
   m_ObjectHideFlags: 0
@@ -966,6 +1072,7 @@ GameObject:
   - component: {fileID: 1217316730}
   - component: {fileID: 1217316729}
   - component: {fileID: 1217316728}
+  - component: {fileID: 1217316732}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1091,6 +1198,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1217316732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1217316727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 525c3d27da2caca40a8844832696e26a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _cameraTransform: {fileID: 1217316731}
+  _pixelsPerUnit: 100
+  _hitAmplitudePixels: 3
+  _hitDuration: 0.1
 --- !u!1 &1238008157
 GameObject:
   m_ObjectHideFlags: 0
@@ -1186,6 +1309,7 @@ GameObject:
   - component: {fileID: 1312301942}
   - component: {fileID: 1312301944}
   - component: {fileID: 1312301943}
+  - component: {fileID: 1312301945}
   m_Layer: 8
   m_Name: Upper_Right
   m_TagString: Untagged
@@ -1238,7 +1362,7 @@ BoxCollider2D:
     serializedVersion: 2
     m_Bits: 4294967295
   m_IsTrigger: 0
-  m_UsedByEffector: 0
+  m_UsedByEffector: 1
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
@@ -1305,6 +1429,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!251 &1312301945
+PlatformEffector2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312301941}
+  m_Enabled: 1
+  m_UseColliderMask: 1
+  m_ColliderMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RotationalOffset: 0
+  m_UseOneWay: 1
+  m_UseOneWayGrouping: 0
+  m_SurfaceArc: 180
+  m_UseSideFriction: 0
+  m_UseSideBounce: 0
+  m_SideArc: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

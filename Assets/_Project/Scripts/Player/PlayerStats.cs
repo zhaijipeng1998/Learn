@@ -22,6 +22,10 @@ namespace Wuxia.Player
         public float DoubleJumpVelocity;
         public float CoyoteTime;
         public float JumpBufferTime;
+        public float JumpCutMultiplier;
+
+        public float DropThroughIgnoreTime;
+        public float DropThroughFallSpeed;
 
         public float DashDistance;
         public float DashDuration;
@@ -66,6 +70,9 @@ namespace Wuxia.Player
             DoubleJumpVelocity = config.DoubleJumpVelocity;
             CoyoteTime = config.CoyoteTime;
             JumpBufferTime = config.JumpBufferTime;
+            JumpCutMultiplier = config.JumpCutMultiplier;
+            DropThroughIgnoreTime = config.DropThroughIgnoreTime;
+            DropThroughFallSpeed = config.DropThroughFallSpeed;
 
             DashDistance = config.DashDistance;
             DashDuration = config.DashDuration;

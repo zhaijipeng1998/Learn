@@ -811,90 +811,17 @@ namespace Wuxia.EditorTools
 
         private static void ValidateTrainingDummy(List<string> errors, List<string> passes)
         {
-            GameObject dummy = GameObject.Find("TrainingDummy");
-            if (dummy == null)
+            // 木桩只服务 C 轮验证，敌人与 BOSS 完成后已从场景移除；
+            // 需要靶子时由自动化测试运行时临时生成。
+            if (GameObject.Find("TrainingDummy") != null)
             {
-                errors.Add("场景里没有训练木桩，无法验证命中链路");
-                return;
-            }
-
-            int enemyLayer = LayerMask.NameToLayer("Enemy");
-            if (enemyLayer < 0 || dummy.layer != enemyLayer)
-            {
-                errors.Add("训练木桩不在 Enemy 层（实为 " + dummy.layer + "），判定框打不到");
+                errors.Add("场景里仍有测试木桩 TrainingDummy（应已移除，靶子改由测试临时生成）");
             }
             else
             {
-                passes.Add("训练木桩位于 Enemy 层");
-            }
-
-            Health health = dummy.GetComponent<Health>();
-            DamageReceiver receiver = dummy.GetComponent<DamageReceiver>();
-            TrainingDummy training = dummy.GetComponent<TrainingDummy>();
-            if (health == null || receiver == null || training == null)
-            {
-                errors.Add("训练木桩组件不全: Health=" + (health != null)
-                    + " Receiver=" + (receiver != null) + " Dummy=" + (training != null));
-                return;
-            }
-
-            if (health.MaxHealth != 60)
-            {
-                errors.Add("木桩血量应为 60，实为 " + health.MaxHealth);
-            }
-
-            SerializedObject receiverSerialized = new SerializedObject(receiver);
-            SerializedProperty invincible = receiverSerialized.FindProperty("_invincibleTime");
-            if (invincible != null && invincible.floatValue > 0.001f)
-            {
-                errors.Add("木桩受击无敌应为 0，否则三段连击会被挡");
-            }
-            else
-            {
-                passes.Add("木桩 60 血、无受击无敌、死亡后自动复位");
-            }
-
-            BoxCollider2D dummyCollider = dummy.GetComponent<BoxCollider2D>();
-            if (dummyCollider == null)
-            {
-                errors.Add("木桩缺少 BoxCollider2D，判定框打不到");
-            }
-            else if (dummyCollider.isTrigger)
-            {
-                errors.Add("木桩碰撞体不能是 Trigger：不参与物理解算，动态刚体会穿过地面");
-            }
-            else
-            {
-                passes.Add("木桩碰撞体为实体（不会穿过地面，且能被 OverlapBox 查到）");
-            }
-
-            GameObject systems = GameObject.Find("Systems");
-            DebugPanel panel = systems != null ? systems.GetComponent<DebugPanel>() : null;
-            if (panel != null)
-            {
-                SerializedObject panelSerialized = new SerializedObject(panel);
-                SerializedProperty sources = panelSerialized.FindProperty("_sourceBehaviours");
-                bool hasDummySource = false;
-                for (int i = 0; i < sources.arraySize; i++)
-                {
-                    if (sources.GetArrayElementAtIndex(i).objectReferenceValue == training)
-                    {
-                        hasDummySource = true;
-                    }
-                }
-
-                if (!hasDummySource)
-                {
-                    errors.Add("调试面板没注册木桩分区，看不到木桩血量与受击次数");
-                }
-                else
-                {
-                    passes.Add("调试面板已注册木桩分区（可看血量 / 受击次数 / 复活）");
-                }
+                passes.Add("测试木桩已从场景移除（靶子由自动化测试临时生成）");
             }
         }
-
-        // ---------------- D 轮：技能与升级 ----------------
 
         private static void ValidateSkillAssets(List<string> errors, List<string> passes)
         {

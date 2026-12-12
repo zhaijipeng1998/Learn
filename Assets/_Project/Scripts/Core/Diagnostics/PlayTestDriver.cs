@@ -115,6 +115,8 @@ namespace Wuxia.Core.Diagnostics
 
             Log("[STALL] 卡在步骤：" + _currentStep + "（超过 6 秒无推进）");
 
+
+
             Finish();
         }
 
@@ -131,12 +133,17 @@ namespace Wuxia.Core.Diagnostics
             yield return null;
 
             PlayerController player = FindFirst<PlayerController>();
+            // 场景里已不常驻木桩：测试临时造一个靶子，跑完销毁
             TrainingDummy dummy = FindFirst<TrainingDummy>();
+            if (dummy == null)
+            {
+                dummy = TrainingDummy.Spawn(new Vector3(-4f, -2.2f, 0f));
+            }
             GameObject systems = GameObject.Find("Systems");
 
             Step("查找场景对象");
             Check("场景里有 Player", player != null);
-            Check("场景里有训练木桩", dummy != null);
+            Check("测试靶子已就位（临时生成）", dummy != null);
             Check("场景里有 Systems", systems != null);
 
             if (player == null || dummy == null || systems == null)
@@ -502,6 +509,11 @@ namespace Wuxia.Core.Diagnostics
                 Check("通关结算已显示", flowUi != null && flowUi.IsVictoryOpen);
                 Check("结算文本含用时与击杀",
                     run.LastVictoryText.Contains("用时") && run.LastVictoryText.Contains("击杀"));
+            }
+
+            if (dummy != null)
+            {
+                Destroy(dummy.gameObject);
             }
 
             Finish();

@@ -1,6 +1,7 @@
 using UnityEngine;
 using Wuxia.Combat;
 using Wuxia.Core.Diagnostics;
+using Wuxia.Core.Presentation;
 
 namespace Wuxia.Enemies
 {
@@ -58,6 +59,55 @@ namespace Wuxia.Enemies
             }
 
             GUILayout.EndHorizontal();
+        }
+
+        /// <summary>
+        /// 运行时临时生成一个木桩（自动化测试专用）。
+        /// 场景里不再常驻木桩，需要验证「技能是否造成伤害」时由测试临时造一个、跑完销毁。
+        /// </summary>
+        public static TrainingDummy Spawn(Vector3 position)
+        {
+            const int maxHealth = 60;
+            const float width = 0.8f;
+            const float height = 2f;
+
+            GameObject go = new GameObject("TrainingDummyTemp");
+            go.transform.position = position;
+            go.transform.localScale = new Vector3(width, height, 1f);
+
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer >= 0)
+            {
+                go.layer = enemyLayer;
+            }
+
+            SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = PlaceholderArt.UnitSprite;
+            renderer.color = new Color32(0x4A, 0x4A, 0x48, 0xFF);
+            renderer.sortingOrder = 9;
+
+            BoxCollider2D collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            collider.isTrigger = false;
+
+            Rigidbody2D body = go.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.gravityScale = 1f;
+            body.drag = 4f;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            Health health = go.AddComponent<Health>();
+            health.SetMaxHealth(maxHealth, true);
+
+            go.AddComponent<HitFlash>();
+
+            DamageReceiver receiver = go.AddComponent<DamageReceiver>();
+            receiver.SetInvincibleTime(0f);
+
+            TrainingDummy dummy = go.AddComponent<TrainingDummy>();
+            dummy._autoRevive = false;
+            return dummy;
         }
 
         private void Awake()

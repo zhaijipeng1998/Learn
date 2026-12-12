@@ -43,24 +43,15 @@ namespace Wuxia.EditorTools
             }
 
             bool componentsReady = player.GetComponent<PlayerCombat>() != null
-                && player.GetComponent<PlayerInnerPower>() != null
-                && GameObject.Find(DUMMY) != null;
+                && player.GetComponent<PlayerInnerPower>() != null;
 
             if (!componentsReady)
             {
                 return false;
             }
 
-            // 木桩的物理与层也必须对：Trigger 碰撞体会让动态刚体穿过地面
-            GameObject dummy = GameObject.Find(DUMMY);
-            BoxCollider2D dummyCollider = dummy.GetComponent<BoxCollider2D>();
-            int enemyLayer = LayerMask.NameToLayer(LAYER_ENEMY);
-            if (dummyCollider == null || dummyCollider.isTrigger)
-            {
-                return false;
-            }
-
-            if (enemyLayer >= 0 && dummy.layer != enemyLayer)
+            // 木桩已从场景移除：仍有残留就重跑一次清掉
+            if (GameObject.Find(DUMMY) != null)
             {
                 return false;
             }
@@ -77,42 +68,7 @@ namespace Wuxia.EditorTools
                 return false;
             }
 
-            // 调试面板要把木桩分区挂上，否则看不到木桩血量
-            return DebugPanelHasDummySource();
-        }
-
-        private static bool DebugPanelHasDummySource()
-        {
-            GameObject systems = GameObject.Find(SYSTEMS);
-            GameObject dummy = GameObject.Find(DUMMY);
-            if (systems == null || dummy == null)
-            {
-                return false;
-            }
-
-            DebugPanel panel = systems.GetComponent<DebugPanel>();
-            TrainingDummy source = dummy.GetComponent<TrainingDummy>();
-            if (panel == null || source == null)
-            {
-                return false;
-            }
-
-            SerializedObject panelSerialized = new SerializedObject(panel);
-            SerializedProperty sources = panelSerialized.FindProperty("_sourceBehaviours");
-            if (sources == null)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < sources.arraySize; i++)
-            {
-                if (sources.GetArrayElementAtIndex(i).objectReferenceValue == source)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return true;
         }
 
         private static bool AttackAssetsMatchSpec()
@@ -183,7 +139,7 @@ namespace Wuxia.EditorTools
             AttackAssets attacks = EnsureAttackAssets();
             Sprite square = AssetDatabase.LoadAssetAtPath<Sprite>(SPRITE_PATH);
 
-            changed |= EnsureDummy(square);
+            changed |= RemoveDummy();
             changed |= EnsureSystems();
             changed |= EnsurePlayerCombat(attacks, square);
 
@@ -334,149 +290,23 @@ namespace Wuxia.EditorTools
 
         // ---------------- 训练木桩 ----------------
 
-        private static bool EnsureDummy(Sprite square)
+        /// <summary>
+        /// 木桩只服务 C 轮的受击验证；敌人与 BOSS 做完后它没有存在意义，这里主动清掉。
+        /// 需要时由自动化测试在运行时临时生成（TrainingDummy.Spawn），不再进场景。
+        /// </summary>
+        private static bool RemoveDummy()
         {
-            bool changed = false;
-            int enemyLayer = LayerMask.NameToLayer(LAYER_ENEMY);
-
             GameObject dummy = GameObject.Find(DUMMY);
             if (dummy == null)
             {
-                if (square == null)
-                {
-                    Debug.LogError("[CUpgrade] 找不到占位贴图，训练木桩未创建。");
-                    return false;
-                }
-
-                dummy = new GameObject(DUMMY);
-                dummy.transform.position = DUMMY_POSITION;
-                dummy.transform.localScale = new Vector3(0.8f, 2f, 1f);
-                changed = true;
-
-                SpriteRenderer newRenderer = dummy.AddComponent<SpriteRenderer>();
-                newRenderer.sprite = square;
-                newRenderer.color = new Color32(0x4A, 0x4A, 0x48, 0xFF);
-                newRenderer.sortingOrder = 9;
+                return false;
             }
 
-            // 以下是幂等修复段：已有木桩也会被纠正（层 / 碰撞体类型 / 血量 / 接线）
-            if (enemyLayer >= 0 && dummy.layer != enemyLayer)
-            {
-                dummy.layer = enemyLayer;
-                changed = true;
-            }
-
-            SpriteRenderer renderer = dummy.GetComponent<SpriteRenderer>();
-            if (renderer == null)
-            {
-                renderer = dummy.AddComponent<SpriteRenderer>();
-                changed = true;
-            }
-
-            if (renderer.sprite == null && square != null)
-            {
-                renderer.sprite = square;
-                changed = true;
-            }
-
-            renderer.sortingOrder = 9;
-
-            BoxCollider2D collider = dummy.GetComponent<BoxCollider2D>();
-            if (collider == null)
-            {
-                collider = dummy.AddComponent<BoxCollider2D>();
-                changed = true;
-            }
-
-            if (collider.size != Vector2.one)
-            {
-                collider.size = Vector2.one;
-                changed = true;
-            }
-
-            // 必须是实体碰撞体：Trigger 不参与物理解算，动态刚体会直接穿过地面往下掉。
-            // 判定用 OverlapBox 查 Enemy 层，实体碰撞体同样能被查到。
-            if (collider.isTrigger)
-            {
-                collider.isTrigger = false;
-                changed = true;
-            }
-
-            Rigidbody2D body = dummy.GetComponent<Rigidbody2D>();
-            if (body == null)
-            {
-                body = dummy.AddComponent<Rigidbody2D>();
-                changed = true;
-            }
-
-            body.bodyType = RigidbodyType2D.Dynamic;
-            body.gravityScale = 1f;
-            body.drag = 4f;
-            body.constraints = RigidbodyConstraints2D.FreezeRotation;
-            body.interpolation = RigidbodyInterpolation2D.Interpolate;
-
-            Health health = dummy.GetComponent<Health>();
-            if (health == null)
-            {
-                health = dummy.AddComponent<Health>();
-                changed = true;
-            }
-
-            SerializedObject healthSerialized = new SerializedObject(health);
-            SerializedProperty maxHealth = healthSerialized.FindProperty("_maxHealth");
-            if (maxHealth != null && maxHealth.intValue != 60)
-            {
-                maxHealth.intValue = 60;
-                changed = true;
-            }
-
-            SerializedProperty healthInvincible = healthSerialized.FindProperty("_invincibleTime");
-            if (healthInvincible != null && healthInvincible.floatValue > 0.001f)
-            {
-                healthInvincible.floatValue = 0f;
-                changed = true;
-            }
-
-            healthSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            HitFlash flash = dummy.GetComponent<HitFlash>();
-            if (flash == null)
-            {
-                flash = dummy.AddComponent<HitFlash>();
-                changed = true;
-            }
-
-            ProjectBootstrap.SetObjectField(flash, "_renderer", renderer);
-
-            DamageReceiver receiver = dummy.GetComponent<DamageReceiver>();
-            if (receiver == null)
-            {
-                receiver = dummy.AddComponent<DamageReceiver>();
-                changed = true;
-            }
-
-            ProjectBootstrap.SetObjectField(receiver, "_health", health);
-            ProjectBootstrap.SetObjectField(receiver, "_flash", flash);
-            ProjectBootstrap.SetObjectField(receiver, "_body", body);
-            SerializedObject receiverSerialized = new SerializedObject(receiver);
-            SetFloat(receiverSerialized, "_invincibleTime", 0f);
-            SetFloat(receiverSerialized, "_gravity", 45f);
-            receiverSerialized.ApplyModifiedPropertiesWithoutUndo();
-
-            TrainingDummy training = dummy.GetComponent<TrainingDummy>();
-            if (training == null)
-            {
-                training = dummy.AddComponent<TrainingDummy>();
-                changed = true;
-            }
-
-            ProjectBootstrap.SetObjectField(training, "_health", health);
-            ProjectBootstrap.SetObjectField(training, "_renderer", renderer);
-
-            return changed;
+            Object.DestroyImmediate(dummy);
+            Debug.Log("[CUpgrade] 已移除测试木桩（场景不再保留）。");
+            return true;
         }
 
-        // ---------------- 结算链 ----------------
 
         private static bool EnsureSystems()
         {
@@ -551,16 +381,6 @@ namespace Wuxia.EditorTools
                 if (playerSource != null)
                 {
                     sources.Add(playerSource);
-                }
-            }
-
-            GameObject dummy = GameObject.Find(DUMMY);
-            if (dummy != null)
-            {
-                TrainingDummy dummySource = dummy.GetComponent<TrainingDummy>();
-                if (dummySource != null)
-                {
-                    sources.Add(dummySource);
                 }
             }
 

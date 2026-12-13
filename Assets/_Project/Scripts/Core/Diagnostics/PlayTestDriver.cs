@@ -590,6 +590,13 @@ namespace Wuxia.Core.Diagnostics
             // 运行时纹理默认不可读，GetPixel 会抛异常，所以这里不重复取像素。
             Check("玩家视觉高度≈2 unit（实测 " + (artView != null ? artView.VisualHeight.ToString("F2") : "?") + "）",
                 artView != null && Mathf.Abs(artView.VisualHeight - 2f) < 0.3f);
+            Transform visual = player.transform.Find("Visual");
+            Vector3 scaleA = visual != null ? visual.localScale : Vector3.one;
+            yield return new WaitForSecondsRealtime(0.35f);
+            Vector3 scaleB = visual != null ? visual.localScale : Vector3.one;
+            Check("玩家画面节点已建立且有动作（缩放 " + scaleA.y.ToString("F3") + " → " + scaleB.y.ToString("F3") + "）",
+                visual != null && Mathf.Abs(scaleA.y - scaleB.y) > 0.0005f);
+
             Sprite frameA = artView != null ? artView.CurrentSprite : null;
             yield return new WaitForSecondsRealtime(0.12f);
             Sprite frameB = artView != null ? artView.CurrentSprite : null;

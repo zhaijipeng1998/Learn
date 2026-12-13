@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wuxia.Core.Presentation;
 
 namespace Wuxia.Player
 {
@@ -33,6 +34,13 @@ namespace Wuxia.Player
         private Sprite[] _attackFrames;
         private Sprite[] _swordQiFrames;
 
+        [SerializeField] private bool _useFrameAnimation;
+        private Sprite _portrait;
+        private Transform _visual;
+        private SpriteRenderer _visualRenderer;
+        private Vector3 _baseScale = Vector3.one;
+        private float _motionTime;
+
         private Sprite[] _currentFrames;
         private float _currentFps = 12f;
         private float _timer;
@@ -60,10 +68,45 @@ namespace Wuxia.Player
                 _renderer = GetComponent<SpriteRenderer>();
             }
 
+            _portrait = ArtLibrary.PlayerPortrait();
+            _baseScale = Vector3.one;
+            EnsureVisual();
             _idleFrames = LoadFrames(IDLE_ATLAS);
             _runFrames = LoadFrames(RUN_ATLAS);
             _attackFrames = BuildSubset(LoadFrames(ATTACK_ATLAS), ATTACK_FRAME_COUNT);
             _swordQiFrames = LoadFrames(SWORDQI_ATLAS);
+        }
+
+        /// <summary>
+        /// 画面放到子节点：玩家实体的缩放/位置由物理与碰撞体决定，
+        /// 动画只改子节点，才不会把碰撞体一起拉变形。
+        /// </summary>
+        private void EnsureVisual()
+        {
+            Transform existing = transform.Find("Visual");
+            if (existing == null)
+            {
+                GameObject go = new GameObject("Visual");
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+                _visual = go.transform;
+            }
+            else
+            {
+                _visual = existing;
+            }
+
+            _visualRenderer = _visual.GetComponent<SpriteRenderer>();
+            if (_visualRenderer == null)
+            {
+                _visualRenderer = _visual.gameObject.AddComponent<SpriteRenderer>();
+            }
+
+            if (_renderer != null)
+            {
+                _visualRenderer.sortingOrder = _renderer.sortingOrder;
+                _renderer.enabled = false;
+            }
         }
 
         private void Start()
@@ -74,14 +117,74 @@ namespace Wuxia.Player
                 _renderer.color = Color.white;
             }
 
+            if (!_useFrameAnimation && _portrait != null)
+            {
+                if (_visualRenderer != null)
+                {
+                    _visualRenderer.sprite = _portrait;
+                    _visualRenderer.color = Color.white;
+                }
+
+                return;
+            }
+
             Apply(SelectFrames(_controller != null ? _controller.State : PlayerState.Idle), true);
         }
 
         private void Update()
         {
+            if (!_useFrameAnimation && _portrait != null)
+            {
+                TickProcedural();
+                return;
+            }
+
             if (HasClips)
             {
                 Apply(SelectFrames(_controller != null ? _controller.State : PlayerState.Idle), false);
+            }
+        }
+
+        /// <summary>
+        /// 程序化动作：素材的动作图集是全黑剪影，无法出颜色，
+        /// 这里用立绘做「呼吸 / 跑动起伏 / 出招前冲」的形变，保证看得见动作且有颜色。
+        /// 换到有颜色的动作图集后，把 _useFrameAnimation 勾上即可切回逐帧播放。
+        /// </summary>
+        private void TickProcedural()
+        {
+            if (_renderer == null || _controller == null)
+            {
+                return;
+            }
+
+            PlayerState state = _controller.State;
+            Rigidbody2D body = GetComponent<Rigidbody2D>();
+            float speed = body != null ? Mathf.Abs(body.velocity.x) : 0f;
+            bool moving = speed > _moveThreshold;
+            bool grounded = state == PlayerState.Idle || state == PlayerState.Run || state == PlayerState.Attack;
+
+            float rate = state == PlayerState.Attack ? 14f : (moving ? 9f : 2.4f);
+            _motionTime += Time.deltaTime * rate;
+
+            float bob = Mathf.Sin(_motionTime) * (moving ? 0.045f : 0.02f);
+            float squash = state == PlayerState.Attack
+                ? Mathf.Abs(Mathf.Sin(_motionTime * 1.4f)) * 0.1f
+                : 0f;
+            float lean = moving ? Mathf.Sin(_motionTime * 0.5f) * 2.5f : 0f;
+
+            // 只动缩放：改 position/rotation 会和刚体与碰撞体打架（被物理拉回、抖动）
+            if (_visual != null)
+            {
+                float stretch = 1f + bob * 0.6f;
+                // 子节点缩放在实体范围内换算：实体 scale 已含体型，这里只做相对形变
+                Vector3 parentScale = transform.localScale;
+                _visual.localScale = new Vector3(
+                    (1f + squash * 0.5f) * stretch,
+                    (1f - squash) * (1f - bob * 0.4f),
+                    1f);
+                _visual.localRotation = Quaternion.Euler(0f, 0f, lean);
+                _visual.localPosition = new Vector3(0f,
+                    -0.5f / Mathf.Max(0.01f, parentScale.y) + bob * 0.1f, 0f);
             }
         }
 
@@ -132,7 +235,10 @@ namespace Wuxia.Player
             if (frame != _index || forceReset)
             {
                 _index = frame;
-                _renderer.sprite = frames[frame];
+                if (_visualRenderer != null)
+                {
+                    _visualRenderer.sprite = frames[frame];
+                }
             }
         }
 

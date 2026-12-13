@@ -1556,6 +1556,20 @@ namespace Wuxia.EditorTools
                 }
             }
 
+            GameObject video = GameObject.Find("VideoBackdrop");
+            if (video == null || video.GetComponent<Wuxia.Core.Presentation.VideoBackdrop>() == null)
+            {
+                errors.Add("缺少视频背景节点 VideoBackdrop");
+            }
+            else if (Resources.Load<UnityEngine.Video.VideoClip>("GameBackground") == null)
+            {
+                errors.Add("Resources/GameBackground.mp4 未找到，视频背景无法播放");
+            }
+            else
+            {
+                passes.Add("视频背景已装配（Resources/GameBackground.mp4 循环播放，位于角色层之后）");
+            }
+
             if (Mathf.Abs(Wuxia.Core.Presentation.ArtPalette.DEPTH_BACKGROUND - 0.15f) < 0.001f
                 && Mathf.Abs(Wuxia.Core.Presentation.ArtPalette.DEPTH_TERRAIN - 0.40f) < 0.001f)
             {

@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -111,6 +111,12 @@
       "id": "AUDIO-001",
       "type": "audio",
       "name": "6 个音效事件（命中/受击/冲刺/跳跃/技能/升级）运行时合成",
+      "confirmed": true
+    },
+    {
+      "id": "ART-002",
+      "type": "art",
+      "name": "视频背景（Resources/GameBackground.mp4 循环播放，位于角色层之后）",
       "confirmed": true
     }
   ]

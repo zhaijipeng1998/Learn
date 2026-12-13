@@ -22,7 +22,7 @@
     {
       "level": "info",
       "check": "manifest",
-      "message": "包依赖 8 项，格式合法",
+      "message": "包依赖 9 项，格式合法",
       "path": "Packages/manifest.json",
       "hint": "",
       "files": []
@@ -30,7 +30,7 @@
     {
       "level": "info",
       "check": "metaPairing",
-      "message": "151 个文件与 31 个目录的元数据配对完整",
+      "message": "154 个文件与 32 个目录的元数据配对完整",
       "path": "",
       "hint": "",
       "files": []
@@ -38,7 +38,7 @@
     {
       "level": "info",
       "check": "guidUnique",
-      "message": "182 个 GUID 全部唯一",
+      "message": "186 个 GUID 全部唯一",
       "path": "",
       "hint": "",
       "files": []
@@ -62,7 +62,7 @@
     {
       "level": "info",
       "check": "csharp",
-      "message": "检查了 107 个 C# 脚本",
+      "message": "检查了 109 个 C# 脚本",
       "path": "",
       "hint": "",
       "files": []
@@ -70,7 +70,7 @@
     {
       "level": "info",
       "check": "danglingGuids",
-      "message": "104 个被引用的 GUID 全部可在 Assets 中解析",
+      "message": "105 个被引用的 GUID 全部可在 Assets 中解析",
       "path": "",
       "hint": "",
       "files": []
@@ -86,7 +86,7 @@
     {
       "level": "info",
       "check": "traceability",
-      "message": "冻结条目 18 个（已确认 18），工程引用覆盖率 18/18 = 100%",
+      "message": "冻结条目 19 个（已确认 19），工程引用覆盖率 19/19 = 100%",
       "path": "E:\\GameStudy\\WuxiaRogue\\docs\\design-freeze.json",
       "hint": "",
       "files": []

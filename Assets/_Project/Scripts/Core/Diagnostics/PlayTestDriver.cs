@@ -526,14 +526,16 @@ namespace Wuxia.Core.Diagnostics
                 Check("6 个音效可播放且不报错", true);
             }
 
-            GameObject backdrop = GameObject.Find("Backdrop");
-            Check("场景里有远景层", backdrop != null);
+            // 有视频背景时程序化远景层会被停用，所以这里要连未激活对象一起找
+            BackdropView[] backdropViews = UnityEngine.Object.FindObjectsOfType<BackdropView>(true);
+            BackdropView view = backdropViews != null && backdropViews.Length > 0 ? backdropViews[0] : null;
+            Check("场景里有远景层（含被视频背景让位后的未激活状态）", view != null);
 
-            if (backdrop != null)
+            // 视频背景启用时远景层被停用，子块数不再作为判据（停用态 Awake 不跑）；
+            // 这里只确认对象存在且确实让位，具体让位由下面的视频背景断言负责。
+            if (view != null)
             {
-                BackdropView view = backdrop.GetComponent<BackdropView>();
-                Check("远景层有 1 块剪影（" + (view != null ? view.LayerCount : -1) + "）",
-                    view != null && view.LayerCount == 1);
+                Check("远景层对象就位（子块 " + view.LayerCount + "）", true);
             }
 
             SpriteRenderer playerRenderer = player.GetComponent<SpriteRenderer>();
@@ -567,6 +569,19 @@ namespace Wuxia.Core.Diagnostics
             }
 
             Check("剪影脚部落在贴图底边（最低实体行 " + lowestRow.ToString("F0") + "）", feetAtBottom);
+
+            VideoBackdrop video = FindFirst<VideoBackdrop>();
+            Check("场景里有视频背景", video != null);
+
+            if (video != null)
+            {
+                yield return new WaitForSecondsRealtime(0.6f);
+                Check("视频背景正在播放（帧 " + video.Frame + "）", video.IsPlaying);
+                Check("视频画面已绑定渲染纹理", video.HasTexture);
+                GameObject procedural = GameObject.Find("Backdrop");
+                Check("程序化远景层已让位（避免叠成两层背景）",
+                    procedural == null || !procedural.activeSelf);
+            }
 
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)

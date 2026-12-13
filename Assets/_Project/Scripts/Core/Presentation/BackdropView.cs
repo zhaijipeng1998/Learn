@@ -17,6 +17,9 @@ namespace Wuxia.Core.Presentation
             Build();
         }
 
+        /// <summary>远景层是否已构建（停用状态下 Awake 不执行，所以单看子块数不可靠）。</summary>
+        public bool HasBuilt { get; private set; }
+
         public int LayerCount
         {
             get
@@ -36,8 +39,9 @@ namespace Wuxia.Core.Presentation
 
         public void Build()
         {
-            if (transform.childCount > 0)
+            if (HasBuilt || transform.childCount > 0)
             {
+                HasBuilt = true;
                 return;
             }
 

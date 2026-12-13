@@ -1418,6 +1418,21 @@ namespace Wuxia.EditorTools
 
             passes.Add("Systems 已挂流程中枢与流程界面（主菜单 / 暂停 / 死亡 / 结算）");
 
+            GameObject playerGo = GameObject.Find("Player");
+            if (playerGo != null)
+            {
+                float x = playerGo.transform.position.x;
+                // 摄像机 orthographicSize 5.4、16:9 → 水平半宽 9.6
+                if (Mathf.Abs(x) > 8.6f)
+                {
+                    errors.Add("玩家出生点在摄像机视野外（x=" + x.ToString("F2") + "，视野 ±9.6）");
+                }
+                else
+                {
+                    passes.Add("玩家出生点在视野内（x=" + x.ToString("F2") + "，视野 ±9.6）");
+                }
+            }
+
             SerializedObject serialized = new SerializedObject(run);
             string[] fields = { "_player", "_playerHealth", "_innerPower", "_slots", "_catalog",
                 "_waves", "_upgrade", "_ui", "_input" };

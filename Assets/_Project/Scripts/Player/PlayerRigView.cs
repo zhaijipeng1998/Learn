@@ -57,8 +57,30 @@ namespace Wuxia.Player
         private float _t;
         private float _attackTime = -1f;
         private bool _ready;
+        // 截图/调试用：强制进入某个动作分支（不改玩家真实状态，只让画面摆出该姿势）
+        private bool _forceRun;
+        private bool _forceAttack;
 
         public bool IsReady { get { return _ready; } }
+
+        /// <summary>截图/调试：强制播一次奔跑姿态。</summary>
+        public void DebugPlayRun(bool on)
+        {
+            _forceRun = on;
+            if (on)
+            {
+                _forceAttack = false;
+                _attackTime = -1f;
+            }
+        }
+
+        /// <summary>截图/调试：强制播一次攻击动作（含刀光）。</summary>
+        public void DebugPlayAttack()
+        {
+            _forceAttack = true;
+            _forceRun = false;
+            _attackTime = 0f;
+        }
         public int LayerCount { get { return _ready ? _nodes.Length : 0; } }
         public Vector2 CanvasSize { get { return _canvas; } }
         public float[] Angles { get { return _angle; } }
@@ -138,6 +160,16 @@ namespace Wuxia.Player
                 renderer.color = Color.white;
                 renderer.sortingOrder = 20 + i;
 
+                // 纸白描边：同贴图放大 3% 垫在本体之下，形成一圈浅色轮廓。
+                // 没有它主角和敌人都是同一种墨黑剪影，玩家分不清哪个是自己。
+                GameObject outlineGo = new GameObject("outline");
+                outlineGo.transform.SetParent(go.transform, false);
+                outlineGo.transform.localScale = new Vector3(1.08f, 1.08f, 1f);
+                SpriteRenderer outline = outlineGo.AddComponent<SpriteRenderer>();
+                outline.sprite = sprites[i];
+                outline.color = new Color(1f, 0.99f, 0.96f, 0.92f);
+                outline.sortingOrder = 19;
+
                 _nodes[i] = go.transform;
                 _renderers[i] = renderer;
             }
@@ -183,7 +215,7 @@ namespace Wuxia.Player
             Rigidbody2D body = GetComponent<Rigidbody2D>();
             float speed = body != null ? Mathf.Abs(body.velocity.x) : 0f;
 
-            if (state == PlayerState.Attack)
+            if (state == PlayerState.Attack || _forceAttack)
             {
                 if (_attackTime < 0f)
                 {
@@ -192,6 +224,13 @@ namespace Wuxia.Player
             }
             else
             {
+                _attackTime = -1f;
+            }
+
+            // 强制攻击播完一轮就自动放开，避免卡在攻击姿势
+            if (_forceAttack && _attackTime > 0.46f)
+            {
+                _forceAttack = false;
                 _attackTime = -1f;
             }
 
@@ -214,7 +253,7 @@ namespace Wuxia.Player
                 {
                     TickCast();
                 }
-                else if (speed > 0.15f)
+                else if (speed > 0.15f || _forceRun)
                 {
                     TickRun();
                 }
@@ -235,11 +274,9 @@ namespace Wuxia.Player
         {
             GameObject go = new GameObject("Slash");
             go.transform.SetParent(root, false);
-            go.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
-
             _slash = go.AddComponent<SpriteRenderer>();
             _slash.sprite = SilhouetteArt.Get(SilhouetteKind.BladeQi);
-            _slash.color = new Color(0.96f, 0.94f, 0.90f, 0.85f);
+            _slash.color = new Color(0.98f, 0.96f, 0.92f, 0.95f);
             _slash.sortingOrder = 40;
             _slash.enabled = false;
         }

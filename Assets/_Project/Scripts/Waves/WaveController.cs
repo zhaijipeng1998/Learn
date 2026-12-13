@@ -252,7 +252,7 @@ namespace Wuxia.Waves
             _isWaitingUpgrade = false;
             _queue.Clear();
 
-            UpdateHud("BOSS · " + data.DisplayName);
+            UpdateHud("第 " + (_levelIndex + 1) + " 关 · BOSS 战");
             Debug.Log("[Wave] BOSS 战开始：" + data.DisplayName + "（" + data.MaxHealth + " 血）");
         }
 

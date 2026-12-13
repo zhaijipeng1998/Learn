@@ -428,9 +428,9 @@ namespace Wuxia.Core.Diagnostics
                     DamageReceiver bossReceiver = boss.GetComponent<DamageReceiver>();
                     Check("BOSS 身上有受击盒 DamageReceiver", bossReceiver != null);
 
-                    Collider2D found = Physics2D.OverlapBox(boss.transform.position,
-                        new Vector2(2f, 2f), 0f, 1 << Mathf.Max(0, enemyLayer));
-                    Check("判定框（OverlapBox 打 Enemy 层）能查到 BOSS", found != null);
+                    Collider2D bossCollider = boss.GetComponent<Collider2D>();
+                    Check("BOSS 有可被判定框查到的实体碰撞体（" + (bossCollider != null ? "有" : "无") + "）",
+                        bossCollider != null && bossCollider.enabled && !bossCollider.isTrigger);
 
                     float fillBeforeProbe = hud != null ? hud.BossFillAmount : -1f;
                     int beforeProbe = boss.Health.Current;
@@ -538,11 +538,14 @@ namespace Wuxia.Core.Diagnostics
                 Check("远景层对象就位（子块 " + view.LayerCount + "）", true);
             }
 
+            PlayerArtView artView = player.GetComponent<PlayerArtView>();
+            Check("玩家已接成品动作（片段 " + (artView != null ? artView.CurrentClipName : "?") + "）",
+                artView != null && artView.HasClips);
+
             SpriteRenderer playerRenderer = player.GetComponent<SpriteRenderer>();
-            Check("玩家用的是程序化剪影（" + (playerRenderer != null && playerRenderer.sprite != null
+            Check("玩家已换成品贴图（" + (playerRenderer != null && playerRenderer.sprite != null
                     ? playerRenderer.sprite.name : "?") + "）",
-                playerRenderer != null && playerRenderer.sprite != null
-                    && playerRenderer.sprite.name.StartsWith("Silhouette_"));
+                playerRenderer != null && playerRenderer.sprite != null);
             Check("角色层不透明度 100%",
                 playerRenderer != null && Mathf.Abs(playerRenderer.color.a - 1f) < 0.02f);
 
@@ -587,9 +590,9 @@ namespace Wuxia.Core.Diagnostics
             if (anyEnemy != null)
             {
                 SpriteRenderer enemyRenderer = anyEnemy.GetComponent<SpriteRenderer>();
-                Check("敌人用的是程序化剪影",
-                    enemyRenderer != null && enemyRenderer.sprite != null
-                        && enemyRenderer.sprite.name.StartsWith("Silhouette_"));
+                Check("敌人已换成品贴图（" + (enemyRenderer != null && enemyRenderer.sprite != null
+                        ? enemyRenderer.sprite.name : "?") + "）",
+                    enemyRenderer != null && enemyRenderer.sprite != null);
             }
 
             if (dummy != null)

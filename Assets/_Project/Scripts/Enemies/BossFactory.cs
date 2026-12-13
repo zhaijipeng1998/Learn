@@ -29,8 +29,9 @@ namespace Wuxia.Enemies
             }
 
             SpriteRenderer renderer = bossGo.AddComponent<SpriteRenderer>();
-            renderer.sprite = SilhouetteArt.Get(data.Kind == BossKind.BambooBlade
-                ? SilhouetteKind.BossBamboo : SilhouetteKind.BossSword);
+            Sprite artSprite = ArtLibrary.BossSprite(data.Kind);
+            renderer.sprite = artSprite != null ? artSprite : SilhouetteArt.Get(
+                data.Kind == BossKind.BambooBlade ? SilhouetteKind.BossBamboo : SilhouetteKind.BossSword);
             renderer.color = data.Color;
             renderer.sortingOrder = ArtPalette.ORDER_CHARACTER + 1;
 

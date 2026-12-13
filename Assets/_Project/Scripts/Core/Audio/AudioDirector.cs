@@ -1,6 +1,7 @@
 using UnityEngine;
 using Wuxia.Combat;
 using Wuxia.Player;
+using Wuxia.Core.Presentation;
 using Wuxia.Skills;
 
 namespace Wuxia.Core.Audio
@@ -30,6 +31,7 @@ namespace Wuxia.Core.Audio
         private AudioClip _jumpClip;
         private AudioClip _skill;
         private AudioClip _upgradeClip;
+        private AudioClip _phase;
 
         public bool IsReady { get { return _hit != null && _hurt != null && _dash != null
             && _jumpClip != null && _skill != null && _upgradeClip != null; } }
@@ -106,6 +108,8 @@ namespace Wuxia.Core.Audio
         public void PlayJump() { Play(_jumpClip); }
         public void PlaySkill() { Play(_skill); }
         public void PlayUpgrade() { Play(_upgradeClip); }
+        public void PlayBossPhase() { Play(_phase); }
+        public bool UsesArtAudio { get { return _hit != null && _hurt != null && _skill != null; } }
 
         private void Play(AudioClip clip)
         {
@@ -132,6 +136,25 @@ namespace Wuxia.Core.Audio
 
         private void BuildClips()
         {
+            // 有成品音效就用成品；没有才回落到运行时合成（换素材不用改代码）
+            AudioClip hitArt = ArtLibrary.Sfx("sfx_attack_hit");
+            AudioClip hurtArt = ArtLibrary.Sfx("sfx_player_hurt");
+            AudioClip dashArt = ArtLibrary.Sfx("sfx_dash");
+            AudioClip jumpArt = ArtLibrary.Sfx("sfx_level_up");
+            AudioClip skillArt = ArtLibrary.Sfx("sfx_skill_cast");
+            AudioClip upgradeArt = ArtLibrary.Sfx("sfx_level_up");
+            AudioClip phaseArt = ArtLibrary.Sfx("sfx_boss_phase");
+
+            if (hitArt != null) { _hit = hitArt; }
+            if (hurtArt != null) { _hurt = hurtArt; }
+            if (dashArt != null) { _dash = dashArt; }
+            if (jumpArt != null) { _jumpClip = jumpArt; }
+            if (skillArt != null) { _skill = skillArt; }
+            if (upgradeArt != null) { _upgradeClip = upgradeArt; }
+            _phase = phaseArt;
+
+            if (_hit != null) { return; }
+
             _hit = MakeClip("sfx_hit", 0.12f, delegate (float t)
             {
                 return Noise(t * 7f) * Envelope(t, 0.12f, 40f) * 0.7f + Sine(t, 180f) * Envelope(t, 0.12f, 28f) * 0.6f;

@@ -1475,14 +1475,18 @@ namespace Wuxia.EditorTools
             }
             else
             {
-                Wuxia.Core.Presentation.SilhouetteSkin skin = player.GetComponent<Wuxia.Core.Presentation.SilhouetteSkin>();
-                if (skin == null)
+                Wuxia.Player.PlayerArtView artView = player.GetComponent<Wuxia.Player.PlayerArtView>();
+                if (artView == null)
                 {
-                    errors.Add("玩家缺少 SilhouetteSkin（剪影皮肤）");
+                    errors.Add("玩家缺少 PlayerArtView（成品贴图与动作）");
+                }
+                else if (Wuxia.Core.Presentation.ArtLibrary.PlayerPortrait() == null)
+                {
+                    errors.Add("Resources/Art 下找不到玩家成品贴图 portrait_side");
                 }
                 else
                 {
-                    passes.Add("玩家已挂剪影皮肤");
+                    passes.Add("玩家已接成品贴图与动作（5 段动画片段）");
                 }
 
                 SpriteRenderer renderer = player.GetComponent<SpriteRenderer>();

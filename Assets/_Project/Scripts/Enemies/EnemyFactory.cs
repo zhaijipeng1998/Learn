@@ -31,7 +31,9 @@ namespace Wuxia.Enemies
             }
 
             SpriteRenderer renderer = enemyGo.AddComponent<SpriteRenderer>();
-            renderer.sprite = SilhouetteArt.Get(SilhouetteOf(data.Kind));
+            // 优先用成品贴图（Resources/Art），缺失时回落到程序化剪影
+            Sprite artSprite = ArtLibrary.EnemySprite(data.Kind);
+            renderer.sprite = artSprite != null ? artSprite : SilhouetteArt.Get(SilhouetteOf(data.Kind));
             renderer.color = data.Color;
             renderer.sortingOrder = ArtPalette.ORDER_CHARACTER;
 

@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "generated": "2026-12-13",
+  "palette": {
+    "paper": "#F2EDE3",
+    "inkGrey": "#4A4A48",
+    "inkBlack": "#1A1A18",
+    "vermilion": "#C8322B"
+  },
+  "sprite": {
+    "pixelsPerUnit": 200,
+    "cellSize": [
+      411,
+      422
+    ],
+    "pivotNormalized": [
+      0.5,
+      0.0569
+    ],
+    "maxTextureSize": 4096,
+    "filterMode": "Bilinear",
+    "compression": "None"
+  },
+  "characters": {
+    "player": {
+      "name": "剑客",
+      "heightUnits": 2.0,
+      "portrait": "characters/player/portrait_side.png",
+      "portraitPPU": 478.5,
+      "anims": [
+        {
+          "id": "idle",
+          "clip": "Player_Idle",
+          "atlas": "characters/player/anim/idle/atlas.png",
+          "framesDir": "characters/player/anim/idle/frames",
+          "frameCount": 48,
+          "fps": 24,
+          "columns": 9,
+          "rows": 6,
+          "cellSize": [
+            411,
+            422
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.0569
+          ],
+          "loop": true,
+          "note": "2.0 秒循环，循环点由首尾帧差异搜索得出"
+        },
+        {
+          "id": "run",
+          "clip": "Player_Run",
+          "atlas": "characters/player/anim/run/atlas.png",
+          "framesDir": "characters/player/anim/run/frames",
+          "frameCount": 54,
+          "fps": 12,
+          "columns": 9,
+          "rows": 6,
+          "cellSize": [
+            411,
+            422
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.0569
+          ],
+          "loop": true,
+          "note": "跑步机式原地跑，位移由 PlayerMotor 提供"
+        },
+        {
+          "id": "attack",
+          "clip": "Player_Attack01",
+          "atlas": "characters/player/anim/attack/atlas.png",
+          "framesDir": "characters/player/anim/attack/frames",
+          "frameCount": 54,
+          "fps": 12,
+          "columns": 9,
+          "rows": 6,
+          "cellSize": [
+            411,
+            422
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.0569
+          ],
+          "loop": false,
+          "note": "三段连击，伤害 8/8/14，第三段击退 3.0"
+        },
+        {
+          "id": "spin",
+          "clip": "Player_Skill_Spin",
+          "atlas": "characters/player/anim/spin/atlas.png",
+          "framesDir": "characters/player/anim/spin/frames",
+          "frameCount": 19,
+          "fps": 24,
+          "columns": 9,
+          "rows": 3,
+          "cellSize": [
+            411,
+            422
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.0569
+          ],
+          "loop": false,
+          "note": "旋斩，0.8 秒原地四段，12x4"
+        },
+        {
+          "id": "swordqi",
+          "clip": "Player_Skill_SwordQi",
+          "atlas": "characters/player/anim/swordqi/atlas.png",
+          "framesDir": "characters/player/anim/swordqi/frames",
+          "frameCount": 25,
+          "fps": 24,
+          "columns": 9,
+          "rows": 3,
+          "cellSize": [
+            411,
+            422
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.0569
+          ],
+          "loop": false,
+          "note": "剑气起手，投射物由引擎另行生成"
+        }
+      ],
+      "projectiles": [
+        {
+          "id": "swordqi_projectile",
+          "clip": "Fx_SwordQi_Projectile",
+          "atlas": "characters/player/anim/swordqi_projectile/atlas.png",
+          "framesDir": "characters/player/anim/swordqi_projectile/frames",
+          "frameCount": 12,
+          "fps": 24,
+          "columns": 6,
+          "rows": 2,
+          "cellSize": [
+            160,
+            160
+          ],
+          "pivotNormalized": [
+            0.5,
+            0.5
+          ],
+          "loop": true,
+          "note": "剑气投射物，12 帧 @24fps = 0.5s，对应射程 9 / 弹速 18"
+        }
+      ]
+    },
+    "enemies": [
+      {
+        "id": "bladesman",
+        "name": "刀客",
+        "hp": 40,
+        "moveSpeed": 3.5,
+        "layer": "ground",
+        "behavior": "直线冲锋，前摇 0.5 s，伤害 12",
+        "heightUnits": 1.85,
+        "portrait": "characters/enemies/bladesman_side.png",
+        "portraitPPU": 530.3
+      },
+      {
+        "id": "shieldguard",
+        "name": "铁卫",
+        "hp": 90,
+        "moveSpeed": 1.8,
+        "layer": "ground",
+        "behavior": "举盾正面减伤 70%，需绕背，伤害 15",
+        "heightUnits": 2.3,
+        "portrait": "characters/enemies/shieldguard_side.png",
+        "portraitPPU": 427.4
+      },
+      {
+        "id": "dartsman",
+        "name": "镖师",
+        "hp": 30,
+        "moveSpeed": 0.0,
+        "layer": "mid",
+        "behavior": "站桩投镖，1.8 s 一发，伤害 8",
+        "heightUnits": 1.7,
+        "portrait": "characters/enemies/dartsman_side.png",
+        "portraitPPU": 590.6
+      },
+      {
+        "id": "swordservant",
+        "name": "剑侍",
+        "hp": 35,
+        "moveSpeed": 4.0,
+        "layer": "all",
+        "behavior": "唯一跨层跳跃追击，伤害 10",
+        "heightUnits": 1.65,
+        "portrait": "characters/enemies/swordservant_side.png",
+        "portraitPPU": 579.4
+      },
+      {
+        "id": "archer",
+        "name": "弓手",
+        "hp": 25,
+        "moveSpeed": 0.0,
+        "layer": "top",
+        "behavior": "高抛箭雨，预警 0.8 s，伤害 10",
+        "heightUnits": 1.7,
+        "portrait": "characters/enemies/archer_side.png",
+        "portraitPPU": 568.2
+      },
+      {
+        "id": "formation_master",
+        "name": "阵师",
+        "hp": 70,
+        "moveSpeed": 2.0,
+        "layer": "ground",
+        "behavior": "地面画阵，阵内 6/s",
+        "heightUnits": 1.8,
+        "portrait": "characters/enemies/formation_master_side.png",
+        "portraitPPU": 517.8
+      }
+    ],
+    "bosses": [
+      {
+        "id": "boss_bamboo_blade",
+        "name": "竹影刀君",
+        "hp": 600,
+        "design": "检验冲刺闪避：三连斩 / 突进斩 / 旋风斩 / 召唤 / 刀气",
+        "heightUnits": 2.7,
+        "portrait": "characters/bosses/boss_bamboo_blade_side.png",
+        "portraitPPU": 347.8
+      },
+      {
+        "id": "boss_gate_sword_lord",
+        "name": "山门剑尊",
+        "hp": 800,
+        "design": "检验跨层机动：剑气三连 / 瞬移突刺 / 剑阵 / 分身 / 剑雨",
+        "heightUnits": 2.9,
+        "portrait": "characters/bosses/boss_gate_sword_lord_side.png",
+        "portraitPPU": 320.7
+      }
+    ]
+  },
+  "audio": {
+    "events": [
+      {
+        "id": "attack_hit",
+        "name": "普攻命中",
+        "file": "audio/sfx/sfx_attack_hit.wav",
+        "loop": false
+      },
+      {
+        "id": "skill_cast",
+        "name": "技能释放",
+        "file": "audio/sfx/sfx_skill_cast.wav",
+        "loop": false
+      },
+      {
+        "id": "player_hurt",
+        "name": "受击",
+        "file": "audio/sfx/sfx_player_hurt.wav",
+        "loop": false
+      },
+      {
+        "id": "dash",
+        "name": "冲刺",
+        "file": "audio/sfx/sfx_dash.wav",
+        "loop": false
+      },
+      {
+        "id": "level_up",
+        "name": "升级确认",
+        "file": "audio/sfx/sfx_level_up.wav",
+        "loop": false
+      },
+      {
+        "id": "boss_phase",
+        "name": "BOSS 阶段切换",
+        "file": "audio/sfx/sfx_boss_phase.wav",
+        "loop": false
+      }
+    ]
+  }
+}

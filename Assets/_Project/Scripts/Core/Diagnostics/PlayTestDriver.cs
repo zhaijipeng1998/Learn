@@ -544,6 +544,30 @@ namespace Wuxia.Core.Diagnostics
             Check("角色层不透明度 100%",
                 playerRenderer != null && Mathf.Abs(playerRenderer.color.a - 1f) < 0.02f);
 
+            // 贴地检查：剪影的最底几行必须有实体像素，否则脚底会离地（曾经高出 0.45）
+            Sprite heroSprite = SilhouetteArt.Get(SilhouetteKind.Hero);
+            bool feetAtBottom = false;
+            float lowestRow = -1f;
+
+            if (heroSprite != null && heroSprite.texture != null)
+            {
+                Texture2D texture = heroSprite.texture;
+                for (int y = 0; y < 4 && !feetAtBottom; y++)
+                {
+                    for (int x = 0; x < texture.width; x++)
+                    {
+                        if (texture.GetPixel(x, y).a > 0.5f)
+                        {
+                            feetAtBottom = true;
+                            lowestRow = y;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            Check("剪影脚部落在贴图底边（最低实体行 " + lowestRow.ToString("F0") + "）", feetAtBottom);
+
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)
             {

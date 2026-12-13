@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "status": "frozen",
   "frozenAt": "2026-12-12",
   "project": "2D 横版肉鸽武侠 · WuxiaRogue",
@@ -105,6 +105,12 @@
       "id": "UI-004",
       "type": "ui",
       "name": "流程界面：主菜单、暂停面板、死亡提示、通关结算",
+      "confirmed": true
+    },
+    {
+      "id": "AUDIO-001",
+      "type": "audio",
+      "name": "6 个音效事件（命中/受击/冲刺/跳跃/技能/升级）运行时合成",
       "confirmed": true
     }
   ]

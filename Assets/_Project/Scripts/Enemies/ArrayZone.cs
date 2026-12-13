@@ -36,9 +36,9 @@ namespace Wuxia.Enemies
                 renderer = gameObject.AddComponent<SpriteRenderer>();
             }
 
-            renderer.sprite = PlaceholderArt.UnitSprite;
-            renderer.color = new Color32(0xC8, 0x32, 0x2B, 0x66);
-            renderer.sortingOrder = 3;
+            renderer.sprite = SilhouetteArt.Get(SilhouetteKind.ArrayRing);
+            renderer.color = ArtPalette.WithDepth(ArtPalette.Vermilion, 0.45f);
+            renderer.sortingOrder = ArtPalette.ORDER_EFFECT;
             transform.localScale = new Vector3(radius * 2f, 0.12f, 1f);
         }
 

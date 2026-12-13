@@ -240,9 +240,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.45}
+  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -371,9 +371,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.45}
+  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -521,9 +521,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.45}
+  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -573,6 +573,7 @@ GameObject:
   - component: {fileID: 440641242}
   - component: {fileID: 440641244}
   - component: {fileID: 440641243}
+  - component: {fileID: 440641245}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -801,6 +802,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fbe315e62477744e8c5a4bdd102064e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &440641245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440641231}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d436945828b7f54ca253b2c57574a1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _player: {fileID: 777568944}
+  _playerHealth: {fileID: 777568952}
+  _combat: {fileID: 777568950}
+  _jump: {fileID: 777568949}
+  _caster: {fileID: 777568956}
+  _upgrade: {fileID: 440641238}
+  _volume: 0.5
 --- !u!1 &529882945
 GameObject:
   m_ObjectHideFlags: 0
@@ -957,9 +977,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.45}
+  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1015,6 +1035,7 @@ GameObject:
   - component: {fileID: 777568957}
   - component: {fileID: 777568956}
   - component: {fileID: 777568958}
+  - component: {fileID: 777568959}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -1194,7 +1215,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 30
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
   m_Color: {r: 0.101960786, g: 0.101960786, b: 0.09411765, a: 1}
   m_FlipX: 0
@@ -1419,6 +1440,20 @@ MonoBehaviour:
   _health: {fileID: 777568952}
   _innerPower: {fileID: 777568951}
   _slots: {fileID: 777568955}
+--- !u!114 &777568959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777568939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cebf4e8c0555c9645bddc9a683411e39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _kind: 0
+  _sortingOrder: 30
 --- !u!1 &1217316727
 GameObject:
   m_ObjectHideFlags: 0
@@ -1645,9 +1680,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 5
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.78431374, g: 0.19607843, b: 0.16862746, a: 1}
+  m_Color: {r: 0.78431374, g: 0.19607843, b: 0.16862746, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1776,9 +1811,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_Sprite: {fileID: 21300000, guid: 0b7955a509dd6a14e8ddf2f58197f1de, type: 3}
-  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.45}
+  m_Color: {r: 0.2901961, g: 0.2901961, b: 0.28235295, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1858,6 +1893,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 777568946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1889121788
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1889121790}
+  - component: {fileID: 1889121789}
+  m_Layer: 0
+  m_Name: Backdrop
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1889121789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1889121788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0bb90997fa3f3e48bcb045c420b6085, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &1889121790
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1889121788}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1866,3 +1945,4 @@ SceneRoots:
   - {fileID: 529882946}
   - {fileID: 777568946}
   - {fileID: 440641234}
+  - {fileID: 1889121790}

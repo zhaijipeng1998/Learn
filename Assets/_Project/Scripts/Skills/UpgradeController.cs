@@ -25,6 +25,9 @@ namespace Wuxia.Skills
         /// <summary>是否正在等玩家选卡（波次系统用来判断何时继续）。</summary>
         public bool IsChoosing { get { return _panel != null && _panel.IsShowing; } }
 
+        /// <summary>三选一真正落地了一次（供音效与统计订阅）。</summary>
+        public event System.Action OnUpgradePicked;
+
         /// <summary>
         /// 强制关闭三选一（调试/自动化测试用）。面板会恢复它记录的时间缩放；
         /// 这里再兜一次 timeScale，避免任何原因导致时间停在 0。
@@ -103,6 +106,11 @@ namespace Wuxia.Skills
             }
 
             _upgradeCount++;
+
+            if (OnUpgradePicked != null)
+            {
+                OnUpgradePicked();
+            }
             Debug.Log("[Upgrade] 第 " + _upgradeCount + " 次升级完成：" + option.Title);
         }
     }

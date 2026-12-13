@@ -30,6 +30,9 @@ namespace Wuxia.Skills
         private ActiveSkillRuntime _running;
 
         public bool IsCasting { get { return _running != null && !_running.IsFinished; } }
+
+        /// <summary>技能真的放出来了（供音效等表现层订阅）。</summary>
+        public event System.Action OnCastStarted;
         public ActiveSkillRuntime Running { get { return _running; } }
         public string CurrentSkillName { get { return _running != null && _running.SkillData != null ? _running.SkillData.DisplayName : "-"; } }
 
@@ -115,6 +118,11 @@ namespace Wuxia.Skills
                 }
 
                 return false;
+            }
+
+            if (OnCastStarted != null)
+            {
+                OnCastStarted();
             }
 
             ActiveSkillRuntime runtime = ActiveSkillFactory.Create(data.Effect);

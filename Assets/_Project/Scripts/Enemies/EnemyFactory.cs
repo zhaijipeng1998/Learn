@@ -31,9 +31,9 @@ namespace Wuxia.Enemies
             }
 
             SpriteRenderer renderer = enemyGo.AddComponent<SpriteRenderer>();
-            renderer.sprite = PlaceholderArt.UnitSprite;
+            renderer.sprite = SilhouetteArt.Get(SilhouetteOf(data.Kind));
             renderer.color = data.Color;
-            renderer.sortingOrder = 8;
+            renderer.sortingOrder = ArtPalette.ORDER_CHARACTER;
 
             BoxCollider2D collider = enemyGo.AddComponent<BoxCollider2D>();
             collider.size = Vector2.one;
@@ -85,6 +85,25 @@ namespace Wuxia.Enemies
             if (playerLayer >= 0)
             {
                 Physics2D.IgnoreLayerCollision(enemyLayer, playerLayer, true);
+            }
+        }
+
+        private static SilhouetteKind SilhouetteOf(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Shield:
+                    return SilhouetteKind.Shield;
+                case EnemyKind.Dart:
+                    return SilhouetteKind.Dart;
+                case EnemyKind.Swordsman:
+                    return SilhouetteKind.Swordsman;
+                case EnemyKind.Archer:
+                    return SilhouetteKind.Archer;
+                case EnemyKind.ArrayMaster:
+                    return SilhouetteKind.ArrayMaster;
+                default:
+                    return SilhouetteKind.Saber;
             }
         }
 

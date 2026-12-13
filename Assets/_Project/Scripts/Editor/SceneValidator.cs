@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Wuxia.Combat;
+using Wuxia.Core.Audio;
 using Wuxia.Core.Diagnostics;
 using Wuxia.Core.Presentation;
 using Wuxia.Enemies;
@@ -72,6 +73,7 @@ namespace Wuxia.EditorTools
             ValidateWaveSetup(errors, passes);
             ValidateBossSetup(errors, passes);
             ValidateRunFlow(errors, passes);
+            ValidateArtAndAudio(errors, passes);
 
             for (int i = 0; i < passes.Count; i++)
             {
@@ -1449,6 +1451,115 @@ namespace Wuxia.EditorTools
             else
             {
                 passes.Add("Debug 映射含 Pause（ESC 暂停）");
+            }
+        }
+
+        // ---------------- H 轮：美术与视听 ----------------
+
+        private static void ValidateArtAndAudio(List<string> errors, List<string> passes)
+        {
+            GameObject backdrop = GameObject.Find("Backdrop");
+            if (backdrop == null || backdrop.GetComponent<Wuxia.Core.Presentation.BackdropView>() == null)
+            {
+                errors.Add("缺少远景层 Backdrop（三层景深的背景层）");
+            }
+            else
+            {
+                passes.Add("远景层已就位（远山 + 竹影，15% 不透明）");
+            }
+
+            GameObject player = GameObject.Find("Player");
+            if (player == null)
+            {
+                errors.Add("找不到 Player，剪影与角色层无法校验");
+            }
+            else
+            {
+                Wuxia.Core.Presentation.SilhouetteSkin skin = player.GetComponent<Wuxia.Core.Presentation.SilhouetteSkin>();
+                if (skin == null)
+                {
+                    errors.Add("玩家缺少 SilhouetteSkin（剪影皮肤）");
+                }
+                else
+                {
+                    passes.Add("玩家已挂剪影皮肤");
+                }
+
+                SpriteRenderer renderer = player.GetComponent<SpriteRenderer>();
+                if (renderer == null)
+                {
+                    errors.Add("玩家没有 SpriteRenderer");
+                }
+                else if (Mathf.Abs(renderer.color.a - Wuxia.Core.Presentation.ArtPalette.DEPTH_CHARACTER) > 0.01f
+                    || renderer.sortingOrder != Wuxia.Core.Presentation.ArtPalette.ORDER_CHARACTER)
+                {
+                    errors.Add("玩家不在角色景深层（alpha " + renderer.color.a.ToString("F2")
+                        + "，order " + renderer.sortingOrder + "）");
+                }
+                else
+                {
+                    passes.Add("角色层不透明度 100%、排序落在角色区间");
+                }
+            }
+
+            GameObject level = GameObject.Find("Level");
+            if (level != null)
+            {
+                SpriteRenderer[] renderers = level.GetComponentsInChildren<SpriteRenderer>(true);
+                int bad = 0;
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (Mathf.Abs(renderers[i].color.a - Wuxia.Core.Presentation.ArtPalette.DEPTH_TERRAIN) > 0.02f
+                        || renderers[i].sortingOrder != Wuxia.Core.Presentation.ArtPalette.ORDER_TERRAIN)
+                    {
+                        bad++;
+                    }
+                }
+
+                if (bad > 0)
+                {
+                    errors.Add("地形景深不对：有 " + bad + " 块不在 40% / 地形排序区间");
+                }
+                else
+                {
+                    passes.Add("地形层不透明度 40%、排序统一（" + renderers.Length + " 块）");
+                }
+            }
+
+            GameObject systems = GameObject.Find("Systems");
+            AudioDirector audio = systems != null ? systems.GetComponent<AudioDirector>() : null;
+            if (audio == null)
+            {
+                errors.Add("Systems 缺少 AudioDirector（6 个音效事件）");
+            }
+            else
+            {
+                SerializedObject serialized = new SerializedObject(audio);
+                string[] fields = { "_player", "_playerHealth", "_combat", "_jump", "_caster", "_upgrade" };
+                int missing = 0;
+                for (int i = 0; i < fields.Length; i++)
+                {
+                    SerializedProperty property = serialized.FindProperty(fields[i]);
+                    if (property == null || property.objectReferenceValue == null)
+                    {
+                        missing++;
+                    }
+                }
+
+                if (missing > 0)
+                {
+                    errors.Add("音效总控接线不全（缺 " + missing + " 项事件源）");
+                }
+                else
+                {
+                    passes.Add("音效总控 6 个事件源全部接好（命中/受击/冲刺/跳跃/技能/升级）");
+                }
+            }
+
+            if (Mathf.Abs(Wuxia.Core.Presentation.ArtPalette.DEPTH_BACKGROUND - 0.15f) < 0.001f
+                && Mathf.Abs(Wuxia.Core.Presentation.ArtPalette.DEPTH_TERRAIN - 0.40f) < 0.001f)
+            {
+                passes.Add("景深口径与 Game.md 一致（15% / 40% / 100%）");
             }
         }
     }

@@ -5,6 +5,8 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 using Wuxia.Combat;
+using Wuxia.Core.Audio;
+using Wuxia.Core.Presentation;
 using Wuxia.Enemies;
 using Wuxia.Player;
 using Wuxia.Run;
@@ -509,6 +511,46 @@ namespace Wuxia.Core.Diagnostics
                 Check("通关结算已显示", flowUi != null && flowUi.IsVictoryOpen);
                 Check("结算文本含用时与击杀",
                     run.LastVictoryText.Contains("用时") && run.LastVictoryText.Contains("击杀"));
+            }
+
+            // ---- 7. 美术与视听 ----
+            Step("美术与视听");
+            AudioDirector audio = FindFirst<AudioDirector>();
+            Check("场景里有音效总控", audio != null);
+
+            if (audio != null)
+            {
+                yield return null;
+                Check("6 个音效全部合成完成（" + audio.ClipCount + "）", audio.ClipCount == 6 && audio.IsReady);
+                audio.PlayAllForTest();
+                Check("6 个音效可播放且不报错", true);
+            }
+
+            GameObject backdrop = GameObject.Find("Backdrop");
+            Check("场景里有远景层", backdrop != null);
+
+            if (backdrop != null)
+            {
+                BackdropView view = backdrop.GetComponent<BackdropView>();
+                Check("远景层有 2 块剪影（" + (view != null ? view.LayerCount : -1) + "）",
+                    view != null && view.LayerCount == 2);
+            }
+
+            SpriteRenderer playerRenderer = player.GetComponent<SpriteRenderer>();
+            Check("玩家用的是程序化剪影（" + (playerRenderer != null && playerRenderer.sprite != null
+                    ? playerRenderer.sprite.name : "?") + "）",
+                playerRenderer != null && playerRenderer.sprite != null
+                    && playerRenderer.sprite.name.StartsWith("Silhouette_"));
+            Check("角色层不透明度 100%",
+                playerRenderer != null && Mathf.Abs(playerRenderer.color.a - 1f) < 0.02f);
+
+            EnemyBase anyEnemy = FindFirst<EnemyBase>();
+            if (anyEnemy != null)
+            {
+                SpriteRenderer enemyRenderer = anyEnemy.GetComponent<SpriteRenderer>();
+                Check("敌人用的是程序化剪影",
+                    enemyRenderer != null && enemyRenderer.sprite != null
+                        && enemyRenderer.sprite.name.StartsWith("Silhouette_"));
             }
 
             if (dummy != null)

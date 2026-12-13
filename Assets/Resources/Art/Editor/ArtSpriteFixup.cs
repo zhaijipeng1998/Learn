@@ -99,11 +99,8 @@ namespace Wuxia.Editor
         /// <summary>纸白抠图：源图没有 alpha 时，把接近纸白的像素变透明并写回工程副本。</summary>
         private static void KeyOutPaper(TextureImporter importer, string path)
         {
-            if (importer.DoesSourceTextureHaveAlpha())
-            {
-                return;
-            }
-
+            // 注意：不能靠 importer.DoesSourceTextureHaveAlpha() 判断——
+            // Sprite 类型导入时它总返回 true，会把 RGB 源图误判成「已有 alpha」而跳过抠图。
             bool readable = importer.isReadable;
             importer.isReadable = true;
             importer.SaveAndReimport();
@@ -134,9 +131,22 @@ namespace Wuxia.Editor
                 }
             }
 
-            texture.SetPixels32(pixels);
-            texture.Apply(false, false);
-            byte[] png = texture.EncodeToPNG();
+            if (keyed < pixels.Length / 10)
+            {
+                // 透明像素太少，说明这张图本来就是实心或有自带 alpha，不做处理
+                importer.isReadable = readable;
+                importer.SaveAndReimport();
+                Debug.Log("[ArtFixup] 跳过抠图（透明像素过少）：" + System.IO.Path.GetFileName(path));
+                return;
+            }
+
+            // 源纹理是 RGB24，直接 EncodeToPNG 不会写 alpha 通道；
+            // 必须新建 RGBA32 纹理再编码，透明才不会丢。
+            Texture2D rgba = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
+            rgba.SetPixels32(pixels);
+            rgba.Apply(false, false);
+            byte[] png = rgba.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(rgba);
             System.IO.File.WriteAllBytes(path, png);
 
             importer.isReadable = readable;

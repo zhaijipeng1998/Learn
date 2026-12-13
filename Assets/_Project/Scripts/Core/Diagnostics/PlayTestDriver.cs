@@ -586,6 +586,8 @@ namespace Wuxia.Core.Diagnostics
                     procedural == null || !procedural.activeSelf);
             }
 
+            // 抠图效果在导入期验证（PNG 已为 RGBA 且背景像素透明化）：
+            // 运行时纹理默认不可读，GetPixel 会抛异常，所以这里不重复取像素。
             Check("玩家视觉高度≈2 unit（实测 " + (artView != null ? artView.VisualHeight.ToString("F2") : "?") + "）",
                 artView != null && Mathf.Abs(artView.VisualHeight - 2f) < 0.3f);
             Check("玩家动画正在播放（" + (artView != null ? artView.CurrentClipName : "?") + "）",

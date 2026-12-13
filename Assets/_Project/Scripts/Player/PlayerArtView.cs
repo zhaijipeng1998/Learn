@@ -1,39 +1,50 @@
 using UnityEngine;
-using Wuxia.Core.Presentation;
 
 namespace Wuxia.Player
 {
     /// <summary>
-    /// 玩家成品表现：用成品贴图与 5 段动作，按角色状态手动采样动画片段。
-    /// 不用 Animator 控制器，避免为了 5 个片段去维护状态机资源；采样用 AnimationClip.SampleAnimation。
+    /// 玩家成品表现：直接按帧率翻图集帧，不依赖 Animator / Animation 组件。
+    /// 帧序列从 Resources 读切片（atlas_00…），帧率取 manifest 的 fps，
+    /// 换图或补帧都只是换素材，不用改控制器资源。
     /// @trace ART-003
     /// </summary>
     public sealed class PlayerArtView : MonoBehaviour
     {
-        private const string CLIP_IDLE = "Player_Idle";
-        private const string CLIP_RUN = "Player_Run";
-        private const string CLIP_ATTACK = "Player_Attack01";
-        private const string CLIP_SPIN = "Player_Skill_Spin";
-        private const string CLIP_SWORDQI = "Player_Skill_SwordQi";
+        private const string IDLE_ATLAS = "Art/characters/player/anim/idle/atlas";
+        private const string RUN_ATLAS = "Art/characters/player/anim/run/atlas";
+        private const string ATTACK_ATLAS = "Art/characters/player/anim/attack/atlas";
+        private const string SPIN_ATLAS = "Art/characters/player/anim/spin/atlas";
+        private const string SWORDQI_ATLAS = "Art/characters/player/anim/swordqi/atlas";
+
+        // 帧率来自 manifest：idle 24 / run 12 / attack 12 / spin 24 / swordqi 24
+        private const float IDLE_FPS = 24f;
+        private const float RUN_FPS = 12f;
+        private const float ATTACK_FPS = 12f;
+        private const float SWORDQI_FPS = 24f;
 
         [SerializeField] private PlayerController _controller;
         [SerializeField] private SpriteRenderer _renderer;
         [SerializeField] private float _moveThreshold = 0.15f;
 
-        private AnimationClip _idle;
-        private AnimationClip _run;
-        private AnimationClip _attack;
-        private AnimationClip _spin;
-        private AnimationClip _swordQi;
+        private Sprite[] _idleFrames;
+        private Sprite[] _runFrames;
+        private Sprite[] _attackFrames;
+        private Sprite[] _swordQiFrames;
 
-        private Animation _animation;
-        private string _playing;
-        private AnimationClip _current;
+        private Sprite[] _currentFrames;
+        private float _currentFps = 12f;
+        private float _timer;
+        private int _index = -1;
 
-        public string CurrentClipName { get { return _current != null ? _current.name : string.Empty; } }
-        public bool HasClips { get { return _idle != null && _run != null && _attack != null; } }
-        public bool IsPlayingClip { get { return _animation != null && _animation.isPlaying; } }
+        public bool HasClips
+        {
+            get { return _idleFrames != null && _idleFrames.Length > 0 && _runFrames != null && _runFrames.Length > 0; }
+        }
+
+        public string CurrentClipName { get { return _currentFrames != null ? _currentFrames.Length + " 帧" : "无"; } }
+        public bool IsPlayingClip { get { return _currentFrames != null && _currentFrames.Length > 1; } }
         public float VisualHeight { get { return _renderer != null ? _renderer.bounds.size.y : 0f; } }
+        public Sprite CurrentSprite { get { return _renderer != null ? _renderer.sprite : null; } }
 
         private void Awake()
         {
@@ -47,119 +58,103 @@ namespace Wuxia.Player
                 _renderer = GetComponent<SpriteRenderer>();
             }
 
-            // 场景里若还留着程序化剪影皮肤，会在 Awake 后把贴图盖回去，这里直接移除
-            SilhouetteSkin skin = GetComponent<SilhouetteSkin>();
-            if (skin != null)
-            {
-                skin.enabled = false;
-                Destroy(skin);
-            }
-
-            _idle = ArtLibrary.Clip(CLIP_IDLE);
-            _run = ArtLibrary.Clip(CLIP_RUN);
-            _attack = ArtLibrary.Clip(CLIP_ATTACK);
-            _spin = ArtLibrary.Clip(CLIP_SPIN);
-            _swordQi = ArtLibrary.Clip(CLIP_SWORDQI);
-
-            SetupAnimation();
-        }
-
-        private void ApplyPortrait()
-        {
-            Sprite portrait = ArtLibrary.PlayerPortrait();
-            if (portrait == null || _renderer == null)
-            {
-                return;
-            }
-
-            _renderer.sprite = portrait;
-            // 渲染器颜色会与贴图相乘：场景里默认是墨黑，会把成品图压成剪影，必须置白
-            _renderer.color = Color.white;
-        }
-
-        private void SetupAnimation()
-        {
-            _animation = GetComponent<Animation>();
-            if (_animation == null)
-            {
-                _animation = gameObject.AddComponent<Animation>();
-            }
-
-            _animation.playAutomatically = false;
-            AddClip(_idle);
-            AddClip(_run);
-            AddClip(_attack);
-            AddClip(_spin);
-            AddClip(_swordQi);
-        }
-
-        private void AddClip(AnimationClip clip)
-        {
-            if (clip == null || _animation == null)
-            {
-                return;
-            }
-
-            if (_animation.GetClip(clip.name) == null)
-            {
-                _animation.AddClip(clip, clip.name);
-            }
+            _idleFrames = LoadFrames(IDLE_ATLAS);
+            _runFrames = LoadFrames(RUN_ATLAS);
+            _attackFrames = LoadFrames(ATTACK_ATLAS);
+            _swordQiFrames = LoadFrames(SWORDQI_ATLAS);
         }
 
         private void Start()
         {
-            // 放在 Start：确保其它组件的 Awake 都已执行完，贴图不会被覆盖
-            ApplyPortrait();
+            // 所有 Awake 跑完后再定初始画面，避免被别的组件覆盖
+            if (_renderer != null)
+            {
+                _renderer.color = Color.white;
+            }
+
+            Apply(SelectFrames(_controller != null ? _controller.State : PlayerState.Idle), true);
         }
 
         private void Update()
         {
-            if (_controller == null || _animation == null)
+            if (HasClips)
             {
-                return;
+                Apply(SelectFrames(_controller != null ? _controller.State : PlayerState.Idle), false);
             }
-
-            if (!HasClips)
-            {
-                return;
-            }
-
-            AnimationClip next = SelectClip(_controller.State);
-            if (next == null || next.name == _playing)
-            {
-                return;
-            }
-
-            _current = next;
-            _playing = next.name;
-            _animation.Play(_playing);
         }
 
-        private AnimationClip SelectClip(PlayerState state)
+        private Sprite[] SelectFrames(PlayerState state)
         {
             switch (state)
             {
                 case PlayerState.Attack:
-                    return _attack;
+                    _currentFps = ATTACK_FPS;
+                    return _attackFrames != null && _attackFrames.Length > 0 ? _attackFrames : _idleFrames;
                 case PlayerState.Cast:
-                    return _swordQi != null ? _swordQi : _attack;
+                    _currentFps = SWORDQI_FPS;
+                    return _swordQiFrames != null && _swordQiFrames.Length > 0 ? _swordQiFrames : _idleFrames;
                 default:
                     break;
             }
 
-            float speed = Mathf.Abs(GetComponent<Rigidbody2D>() != null
-                ? GetComponent<Rigidbody2D>().velocity.x : 0f);
+            Rigidbody2D body = GetComponent<Rigidbody2D>();
+            float speed = body != null ? Mathf.Abs(body.velocity.x) : 0f;
 
-            return speed > _moveThreshold ? _run : _idle;
+            if (speed > _moveThreshold)
+            {
+                _currentFps = RUN_FPS;
+                return _runFrames != null && _runFrames.Length > 0 ? _runFrames : _idleFrames;
+            }
+
+            _currentFps = IDLE_FPS;
+            return _idleFrames;
         }
 
-        /// <summary>调试/测试：把当前片段重播一遍。</summary>
+        private void Apply(Sprite[] frames, bool forceReset)
+        {
+            if (frames == null || frames.Length == 0 || _renderer == null)
+            {
+                return;
+            }
+
+            if (frames != _currentFrames || forceReset)
+            {
+                _currentFrames = frames;
+                _timer = 0f;
+                _index = 0;
+            }
+
+            _timer += Time.deltaTime;
+            int frame = Mathf.FloorToInt(_timer * _currentFps) % frames.Length;
+
+            if (frame != _index || forceReset)
+            {
+                _index = frame;
+                _renderer.sprite = frames[frame];
+            }
+        }
+
+        /// <summary>调试/测试：把当前序列重播一遍。</summary>
         public void Restart()
         {
-            if (_animation != null && !string.IsNullOrEmpty(_playing))
+            _timer = 0f;
+            _index = -1;
+        }
+
+        private static Sprite[] LoadFrames(string atlasPath)
+        {
+            Sprite[] loaded = Resources.LoadAll<Sprite>(atlasPath);
+            if (loaded == null || loaded.Length == 0)
             {
-                _animation.Play(_playing);
+                return null;
             }
+
+            // 切片名是 atlas_00 / atlas_01…，按名字排序保证播帧顺序
+            System.Array.Sort(loaded, delegate (Sprite a, Sprite b)
+            {
+                return string.CompareOrdinal(a.name, b.name);
+            });
+            return loaded;
         }
     }
 }

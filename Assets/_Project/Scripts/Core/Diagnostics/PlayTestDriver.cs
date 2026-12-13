@@ -590,8 +590,13 @@ namespace Wuxia.Core.Diagnostics
             // 运行时纹理默认不可读，GetPixel 会抛异常，所以这里不重复取像素。
             Check("玩家视觉高度≈2 unit（实测 " + (artView != null ? artView.VisualHeight.ToString("F2") : "?") + "）",
                 artView != null && Mathf.Abs(artView.VisualHeight - 2f) < 0.3f);
-            Check("玩家动画正在播放（" + (artView != null ? artView.CurrentClipName : "?") + "）",
-                artView != null && artView.IsPlayingClip);
+            Sprite frameA = artView != null ? artView.CurrentSprite : null;
+            yield return new WaitForSecondsRealtime(0.12f);
+            Sprite frameB = artView != null ? artView.CurrentSprite : null;
+            Check("玩家帧在推进（" + (frameA != null ? frameA.name : "?") + " → "
+                    + (frameB != null ? frameB.name : "?") + "）",
+                artView != null && artView.IsPlayingClip && frameA != null && frameB != null
+                    && frameA.name != frameB.name);
 
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)

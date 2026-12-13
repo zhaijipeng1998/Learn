@@ -122,21 +122,44 @@ namespace Wuxia.Editor
             }
 
             Color32[] pixels = texture.GetPixels32();
+            int w = texture.width;
+            int h = texture.height;
             int keyed = 0;
 
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color32 c = pixels[i];
-                // 纸白 #F2EDE3 与纯白都算背景；阈值放宽一点，压掉描边外的灰晕
-                bool isPaper = (c.r > 232 && c.g > 227 && c.b > 217)
-                    || (c.r > 205 && c.g > 205 && c.b > 205 && c.r - c.b < 22);
+            // 只从四边向内泛洪：与边框连通的纸白才算背景。
+            // 直接按亮度阈值会把人物身上的浅色一起吃掉，表现就是「只剩墨线、黑糊糊、还偏瘦」。
+            bool[] visited = new bool[pixels.Length];
+            int[] stack = new int[pixels.Length];
+            int top = 0;
 
-                if (isPaper)
-                {
-                    c.a = 0;
-                    pixels[i] = c;
-                    keyed++;
-                }
+            for (int x = 0; x < w; x++)
+            {
+                PushIfPaper(pixels, visited, stack, ref top, x, 0, w);
+                PushIfPaper(pixels, visited, stack, ref top, x, h - 1, w);
+            }
+
+            for (int y = 0; y < h; y++)
+            {
+                PushIfPaper(pixels, visited, stack, ref top, 0, y, w);
+                PushIfPaper(pixels, visited, stack, ref top, w - 1, y, w);
+            }
+
+            while (top > 0)
+            {
+                top--;
+                int index = stack[top];
+                Color32 c = pixels[index];
+                c.a = 0;
+                pixels[index] = c;
+                keyed++;
+
+                int px = index % w;
+                int py = index / w;
+
+                if (px > 0) { PushIfPaper(pixels, visited, stack, ref top, px - 1, py, w); }
+                if (px < w - 1) { PushIfPaper(pixels, visited, stack, ref top, px + 1, py, w); }
+                if (py > 0) { PushIfPaper(pixels, visited, stack, ref top, px, py - 1, w); }
+                if (py < h - 1) { PushIfPaper(pixels, visited, stack, ref top, px, py + 1, w); }
             }
 
             if (keyed < pixels.Length / 10)
@@ -252,6 +275,32 @@ namespace Wuxia.Editor
             importer.isReadable = readable;
             importer.SaveAndReimport();
             return height;
+        }
+
+        /// <summary>纸白判定：只认接近 #F2EDE3 与纯白，不用大范围浅灰，避免吃掉人物浅色。</summary>
+        private static bool IsPaper(Color32 c)
+        {
+            int paper = Mathf.Abs(c.r - 242) + Mathf.Abs(c.g - 237) + Mathf.Abs(c.b - 227);
+            bool pureWhite = c.r >= 248 && c.g >= 248 && c.b >= 248;
+            return paper <= 24 || pureWhite;
+        }
+
+        private static void PushIfPaper(Color32[] pixels, bool[] visited, int[] stack, ref int top, int x, int y, int w)
+        {
+            int index = y * w + x;
+            if (index < 0 || index >= pixels.Length || visited[index])
+            {
+                return;
+            }
+
+            visited[index] = true;
+            if (!IsPaper(pixels[index]))
+            {
+                return;
+            }
+
+            stack[top] = index;
+            top++;
         }
 
         private static bool FixSingle(TextureImporter importer, string path)

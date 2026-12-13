@@ -638,6 +638,22 @@ namespace Wuxia.Core.Diagnostics
             Check("玩家视觉高度≈2 unit（6 层合并实测 " + visualHeight.ToString("F2") + "）",
                 Mathf.Abs(visualHeight - 2f) < 0.4f);
 
+            // 「太瘦」的根因是视觉节点继承了实体的非等比缩放 (0.85, 2.0)：
+            // 纵向被放大 2.35 倍，人就成了竹竿。sprite 的 bounds 含透明留白，量不出内容，
+            // 所以直接验证视觉节点的世界缩放是否等比（等比 = 素材原始比例，不会被拉瘦）。
+            Transform scaleNode = player.transform.Find("Rig");
+            if (scaleNode != null)
+            {
+                Vector3 lossy = scaleNode.lossyScale;
+                float ratio = lossy.x / Mathf.Max(0.001f, Mathf.Abs(lossy.y));
+                Check("视觉缩放等比（x/y = " + ratio.ToString("F3") + "，≈1 表示未被拉瘦）",
+                    Mathf.Abs(ratio - 1f) < 0.06f);
+            }
+            else
+            {
+                Check("视觉缩放等比（找不到 Rig 节点）", false);
+            }
+
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)
             {

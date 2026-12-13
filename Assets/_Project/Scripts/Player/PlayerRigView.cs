@@ -34,16 +34,22 @@ namespace Wuxia.Player
         // 父子：-1 为根；arm 与 head 挂在躯干上，武器挂在持剑臂上
         private static readonly int[] PARENT = { -1, -1, 1, 1, 1, 2 };
 
-        // 上限 26°：实拍 55° 时旧手臂位置会留下明显叠影，26° 内只有轻微水墨晕开
-        private static readonly float[] ATTACK_ARM = { 0f, 18f, 26f, 22f, -6f, -16f, -8f, 0f };
-        private static readonly float[] ATTACK_TORSO = { 0f, -2f, -3f, -1f, 3f, 6f, 4f, 0f };
+        // 挥砍的力度交给「整体前俯 + 前冲 + 刀光」：这把剑长约两倍身高，
+        // 纯手臂旋转超过 30° 必然把剑甩穿身体（实测 45°/60° 都会穿过躯干）。
+        private static readonly float[] ATTACK_ARM = { 0f, 10f, 18f, 15f, -6f, -14f, -8f, 0f };
+        private static readonly float[] ATTACK_TORSO = { 0f, -1f, -2f, -1f, 2f, 3f, 2f, 0f };
         private static readonly float[] ATTACK_LEGS = { 0f, 1f, 2f, 1f, -1f, -1f, 0f, 0f };
+        // 整体：绕脚底前俯后仰 + 前冲位移
+        private static readonly float[] ATTACK_ROOT_ANGLE = { 0f, -8f, -14f, -8f, 6f, 11f, 6f, 0f };
+        private static readonly float[] ATTACK_ROOT_ADVANCE = { 0f, 0.03f, 0.09f, 0.15f, 0.18f, 0.10f, 0.03f, 0f };
         private const float ATTACK_FRAME = 0.05f;   // 8 帧 × 50 ms = 0.40 s
 
         [SerializeField] private PlayerController _controller;
         [SerializeField] private bool _useRig = true;
 
         private SpriteRenderer _slash;
+        private Transform _root;
+        private Vector3 _rootHome;
         private Transform[] _nodes;
         private SpriteRenderer[] _renderers;
         private float[] _angle;
@@ -98,9 +104,25 @@ namespace Wuxia.Player
             // 视觉根落在实体下沿：碰撞体是 1×1，半高即 0.5
             rootGo.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 
-            // PPU 若与预期不一致，统一缩到「画布 1 unit 高」，人物始终与碰撞体等高
-            float fit = _canvas.y > 0.001f ? 1f / _canvas.y : 1f;
-            rootGo.transform.localScale = new Vector3(fit, fit, 1f);
+            // 抵消父级的非等比缩放：
+            // 实体 localScale 是 (0.85, 2.0)，视觉子节点若直接继承，纵向被拉长 2.35 倍，
+            // 人就会又瘦又高。改为按碰撞体的世界高度做「等比」缩放，横纵同一倍率。
+            float worldHeight = Mathf.Abs(transform.localScale.y);
+            BoxCollider2D box = GetComponent<BoxCollider2D>();
+            if (box != null)
+            {
+                worldHeight = box.size.y * Mathf.Abs(transform.localScale.y);
+            }
+
+            float worldScale = worldHeight / Mathf.Max(0.001f, _canvas.y);
+            Vector3 parentScale = transform.localScale;
+            rootGo.transform.localScale = new Vector3(
+                worldScale / Mathf.Max(0.01f, Mathf.Abs(parentScale.x)),
+                worldScale / Mathf.Max(0.01f, Mathf.Abs(parentScale.y)),
+                1f);
+
+            _root = rootGo.transform;
+            _rootHome = _root.localPosition;
 
             _nodes = new Transform[FILE.Length];
             _renderers = new SpriteRenderer[FILE.Length];
@@ -185,6 +207,8 @@ namespace Wuxia.Player
                 {
                     _slash.enabled = false;
                 }
+
+                ResetRootMotion();
 
                 if (state == PlayerState.Cast)
                 {
@@ -286,7 +310,8 @@ namespace Wuxia.Player
         private void TickRun()
         {
             float p = _t * 9f;
-            _angle[0] = 6f * Mathf.Sin(p) + 2f;                     // 腿摆动
+            ApplyRootMotion(2.5f + 1.0f * Mathf.Sin(p * 2f), 0f);
+            _angle[0] = 12f * Mathf.Sin(p) + 2f;                    // 腿摆动（与躯干重叠 58px）
             _angle[1] = 3f + 1.2f * Mathf.Sin(p * 2f);              // 躯干前倾
             _angle[2] = -5f * Mathf.Sin(p);                         // 持剑臂反向摆
             _angle[3] = 5f * Mathf.Sin(p + Mathf.PI);               // 前臂反相
@@ -320,6 +345,32 @@ namespace Wuxia.Player
             _angle[3] = _angle[2] * 0.35f;
             _angle[4] = _angle[1] * 0.5f;
             _angle[5] = 0f;
+
+            ApplyRootMotion(Mathf.Lerp(ATTACK_ROOT_ANGLE[a], ATTACK_ROOT_ANGLE[b], frac),
+                Mathf.Lerp(ATTACK_ROOT_ADVANCE[a], ATTACK_ROOT_ADVANCE[b], frac));
+        }
+
+        /// <summary>整体动作：绕脚底前俯、沿朝向前冲。剑长，靠整体位移交代力度。</summary>
+        private void ApplyRootMotion(float angle, float advanceX)
+        {
+            if (_root == null)
+            {
+                return;
+            }
+
+            _root.localRotation = Quaternion.Euler(0f, 0f, angle);
+            _root.localPosition = _rootHome + new Vector3(advanceX, 0f, 0f);
+        }
+
+        private void ResetRootMotion()
+        {
+            if (_root == null)
+            {
+                return;
+            }
+
+            _root.localRotation = Quaternion.identity;
+            _root.localPosition = _rootHome;
         }
 
         private static Vector2 Rotate(Vector2 v, float degrees)

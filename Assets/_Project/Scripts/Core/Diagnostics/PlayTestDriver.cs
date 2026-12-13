@@ -515,6 +515,14 @@ namespace Wuxia.Core.Diagnostics
 
             // ---- 7. 美术与视听 ----
             Step("美术与视听");
+            // 前面的暂停/死亡回滚/结算都会把 timeScale 压到 0，
+            // 骨骼动画按 deltaTime 走，时间停了角度就不会变，先恢复时间。
+            Time.timeScale = 1f;
+            if (run != null)
+            {
+                run.Resume();
+            }
+            yield return null;
             AudioDirector audio = FindFirst<AudioDirector>();
             Check("场景里有音效总控", audio != null);
 
@@ -538,16 +546,30 @@ namespace Wuxia.Core.Diagnostics
                 Check("远景层对象就位（子块 " + view.LayerCount + "）", true);
             }
 
-            PlayerArtView artView = player.GetComponent<PlayerArtView>();
-            Check("玩家已接成品动作（片段 " + (artView != null ? artView.CurrentClipName : "?") + "）",
-                artView != null && artView.HasClips);
+            // 玩家显示以骨骼分层视图为准（6 层解剖切片 + 关节 FK）
+            PlayerRigView rig = player.GetComponent<PlayerRigView>();
+            Check("场景里有玩家骨骼视图", rig != null);
+            Check("骨骼视图已就绪（层数 " + (rig != null ? rig.LayerCount : -1) + "）",
+                rig != null && rig.IsReady && rig.LayerCount == 6);
+
+            if (rig != null && rig.IsReady)
+            {
+                Check("分层画布高度≈1 unit（实测 " + rig.CanvasSize.y.ToString("F3") + "）",
+                    Mathf.Abs(rig.CanvasSize.y - 1f) < 0.06f);
+
+                float torsoA = rig.Angles[1];
+                float armA = rig.Angles[2];
+                yield return new WaitForSecondsRealtime(0.25f);
+                float torsoB = rig.Angles[1];
+                float armB = rig.Angles[2];
+                Check("骨骼在动（躯干 " + torsoA.ToString("F2") + "° → " + torsoB.ToString("F2")
+                        + "°，持剑臂 " + armA.ToString("F2") + "° → " + armB.ToString("F2") + "°）",
+                    Mathf.Abs(torsoB - torsoA) > 0.02f || Mathf.Abs(armB - armA) > 0.02f);
+            }
 
             SpriteRenderer playerRenderer = player.GetComponent<SpriteRenderer>();
-            Check("玩家已换成品贴图（" + (playerRenderer != null && playerRenderer.sprite != null
-                    ? playerRenderer.sprite.name : "?") + "）",
-                playerRenderer != null && playerRenderer.sprite != null);
-            Check("角色层不透明度 100%",
-                playerRenderer != null && Mathf.Abs(playerRenderer.color.a - 1f) < 0.02f);
+            Check("玩家根渲染器已让位给骨骼层",
+                playerRenderer == null || !playerRenderer.enabled);
 
             // 贴地检查：剪影的最底几行必须有实体像素，否则脚底会离地（曾经高出 0.45）
             Sprite heroSprite = SilhouetteArt.Get(SilhouetteKind.Hero);
@@ -586,24 +608,35 @@ namespace Wuxia.Core.Diagnostics
                     procedural == null || !procedural.activeSelf);
             }
 
-            // 抠图效果在导入期验证（PNG 已为 RGBA 且背景像素透明化）：
-            // 运行时纹理默认不可读，GetPixel 会抛异常，所以这里不重复取像素。
-            Check("玩家视觉高度≈2 unit（实测 " + (artView != null ? artView.VisualHeight.ToString("F2") : "?") + "）",
-                artView != null && Mathf.Abs(artView.VisualHeight - 2f) < 0.3f);
-            Transform visual = player.transform.Find("Visual");
-            Vector3 scaleA = visual != null ? visual.localScale : Vector3.one;
-            yield return new WaitForSecondsRealtime(0.35f);
-            Vector3 scaleB = visual != null ? visual.localScale : Vector3.one;
-            Check("玩家画面节点已建立且有动作（缩放 " + scaleA.y.ToString("F3") + " → " + scaleB.y.ToString("F3") + "）",
-                visual != null && Mathf.Abs(scaleA.y - scaleB.y) > 0.0005f);
+            // 视觉高度按 6 层合并包围盒实测：应等于实体体型（玩家 2.0）
+            float visualHeight = 0f;
+            if (rig != null && rig.IsReady)
+            {
+                Transform rigRoot = player.transform.Find("Rig");
+                if (rigRoot != null)
+                {
+                    Bounds bounds = new Bounds();
+                    bool first = true;
+                    SpriteRenderer[] all = rigRoot.GetComponentsInChildren<SpriteRenderer>();
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        // 只统计 6 个骨骼层：刀光（Slash）也在 Rig 下，会撑大包围盒
+                        if (all[i] == null || all[i].sprite == null
+                            || !all[i].gameObject.name.StartsWith("rig_"))
+                        {
+                            continue;
+                        }
 
-            Sprite frameA = artView != null ? artView.CurrentSprite : null;
-            yield return new WaitForSecondsRealtime(0.12f);
-            Sprite frameB = artView != null ? artView.CurrentSprite : null;
-            Check("玩家帧在推进（" + (frameA != null ? frameA.name : "?") + " → "
-                    + (frameB != null ? frameB.name : "?") + "）",
-                artView != null && artView.IsPlayingClip && frameA != null && frameB != null
-                    && frameA.name != frameB.name);
+                        if (first) { bounds = all[i].bounds; first = false; }
+                        else { bounds.Encapsulate(all[i].bounds); }
+                    }
+
+                    visualHeight = first ? 0f : bounds.size.y;
+                }
+            }
+
+            Check("玩家视觉高度≈2 unit（6 层合并实测 " + visualHeight.ToString("F2") + "）",
+                Mathf.Abs(visualHeight - 2f) < 0.4f);
 
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)

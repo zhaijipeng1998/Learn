@@ -42,6 +42,13 @@ namespace Wuxia.Editor
                     continue;
                 }
 
+                // 骨骼分层切片：必须保持同画布、同 PPU、轴心居中，
+                // 一旦被抠图/裁紧就会与其它层错位，直接跳过。
+                if (path.IndexOf("/rig/", System.StringComparison.Ordinal) >= 0)
+                {
+                    continue;
+                }
+
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null)
                 {

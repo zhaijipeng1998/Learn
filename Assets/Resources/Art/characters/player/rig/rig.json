@@ -1,0 +1,55 @@
+{
+  "canvas": [
+    890,
+    1024
+  ],
+  "ppu": 1024.0,
+  "joints": {
+    "hip": [
+      0.00684,
+      0.04883
+    ],
+    "neck": [
+      0.0752,
+      0.25977
+    ],
+    "shoulder_back": [
+      0.00684,
+      0.22461
+    ],
+    "shoulder_front": [
+      0.10059,
+      0.24414
+    ],
+    "hand": [
+      -0.02148,
+      -0.02344
+    ]
+  },
+  "layers": [
+    {
+      "name": "05_legs",
+      "draw": 0
+    },
+    {
+      "name": "02_torso",
+      "draw": 1
+    },
+    {
+      "name": "04_arm_back",
+      "draw": 2
+    },
+    {
+      "name": "03_arm_front",
+      "draw": 3
+    },
+    {
+      "name": "01_head",
+      "draw": 4
+    },
+    {
+      "name": "06_weapon",
+      "draw": 5
+    }
+  ]
+}

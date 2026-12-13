@@ -1489,6 +1489,35 @@ namespace Wuxia.EditorTools
                     passes.Add("玩家已接成品贴图与动作（5 段动画片段）");
                 }
 
+                // 骨骼分层视图（6 层解剖切片）
+                Wuxia.Player.PlayerRigView rig = player.GetComponent<Wuxia.Player.PlayerRigView>();
+                if (rig == null)
+                {
+                    errors.Add("玩家缺少 PlayerRigView（6 层骨骼视图）");
+                }
+                else
+                {
+                    int missing = 0;
+                    string[] files = { "rig_05_legs", "rig_02_torso", "rig_04_arm_back",
+                        "rig_03_arm_front", "rig_01_head", "rig_06_weapon" };
+                    for (int i = 0; i < files.Length; i++)
+                    {
+                        if (Resources.Load<Sprite>("Art/characters/player/rig/" + files[i]) == null)
+                        {
+                            missing++;
+                        }
+                    }
+
+                    if (missing > 0)
+                    {
+                        errors.Add("骨骼分层切片缺失 " + missing + " 张（应 6 张）");
+                    }
+                    else
+                    {
+                        passes.Add("玩家骨骼视图 6 层切片齐全（腿/躯干/后臂/前臂/头/武器）");
+                    }
+                }
+
                 SpriteRenderer renderer = player.GetComponent<SpriteRenderer>();
                 if (renderer == null)
                 {

@@ -532,8 +532,8 @@ namespace Wuxia.Core.Diagnostics
             if (backdrop != null)
             {
                 BackdropView view = backdrop.GetComponent<BackdropView>();
-                Check("远景层有 2 块剪影（" + (view != null ? view.LayerCount : -1) + "）",
-                    view != null && view.LayerCount == 2);
+                Check("远景层有 1 块剪影（" + (view != null ? view.LayerCount : -1) + "）",
+                    view != null && view.LayerCount == 1);
             }
 
             SpriteRenderer playerRenderer = player.GetComponent<SpriteRenderer>();

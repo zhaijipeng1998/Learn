@@ -1465,7 +1465,7 @@ namespace Wuxia.EditorTools
             }
             else
             {
-                passes.Add("远景层已就位（远山 + 竹影，15% 不透明）");
+                passes.Add("远景层已就位（远山，15% 不透明）");
             }
 
             GameObject player = GameObject.Find("Player");

@@ -17,8 +17,7 @@ namespace Wuxia.Core.Presentation
         InkDrop = 9,
         BladeQi = 10,
         ArrayRing = 11,
-        Mountain = 12,
-        Bamboo = 13
+        Mountain = 12
     }
 
     /// <summary>
@@ -59,8 +58,6 @@ namespace Wuxia.Core.Presentation
                     return BuildEffect(kind, EffectSize(kind), DrawArrayRing);
                 case SilhouetteKind.Mountain:
                     return BuildEffect(kind, 256, DrawMountain);
-                case SilhouetteKind.Bamboo:
-                    return BuildEffect(kind, 256, DrawBamboo);
                 default:
                     return BuildCharacter(kind);
             }
@@ -68,7 +65,7 @@ namespace Wuxia.Core.Presentation
 
         private static int EffectSize(SilhouetteKind kind)
         {
-            return kind == SilhouetteKind.Mountain || kind == SilhouetteKind.Bamboo ? 256 : EFFECT_SIZE;
+            return kind == SilhouetteKind.Mountain ? 256 : EFFECT_SIZE;
         }
 
         private static Sprite BuildEffect(SilhouetteKind kind, int size, System.Action<Color32[], int> draw)
@@ -232,32 +229,6 @@ namespace Wuxia.Core.Presentation
                 for (int y = 0; y < top; y++)
                 {
                     pixels[y * size + x] = new Color32(255, 255, 255, 255);
-                }
-            }
-        }
-
-        private static void DrawBamboo(Color32[] pixels, int size)
-        {
-            for (int stalk = 0; stalk < 4; stalk++)
-            {
-                float centerX = 0.12f + stalk * 0.24f;
-                float width = 0.018f + 0.006f * (stalk % 2);
-                int x0 = Mathf.RoundToInt((centerX - width) * size);
-                int x1 = Mathf.RoundToInt((centerX + width) * size);
-                float top = 0.55f + 0.12f * Mathf.Sin(stalk * 1.7f);
-
-                for (int x = x0; x <= x1 && x < size; x++)
-                {
-                    if (x < 0)
-                    {
-                        continue;
-                    }
-
-                    int yTop = Mathf.RoundToInt(top * size);
-                    for (int y = 0; y < yTop; y++)
-                    {
-                        pixels[y * size + x] = new Color32(255, 255, 255, 255);
-                    }
                 }
             }
         }

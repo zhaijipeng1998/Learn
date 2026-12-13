@@ -102,6 +102,74 @@ namespace Wuxia.Editor
 
             importer.spritesheet = metas;
             importer.SaveAndReimport();
+
+            LiftIfSilhouette(importer, path: importer.assetPath);
+        }
+
+        /// <summary>
+        /// 动画图集若是「纯黑剪影」（RGB 最大值很低），整体提亮成可辨识的墨灰：
+        /// 否则在暗背景上就是一团黑，玩家看不到任何形体。
+        /// </summary>
+        private static void LiftIfSilhouette(TextureImporter importer, string path)
+        {
+            bool readable = importer.isReadable;
+            if (!readable)
+            {
+                importer.isReadable = true;
+                importer.SaveAndReimport();
+            }
+
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null)
+            {
+                importer.isReadable = readable;
+                importer.SaveAndReimport();
+                return;
+            }
+
+            Color32[] pixels = texture.GetPixels32();
+            int maxRgb = 0;
+            int opaque = 0;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a > 128)
+                {
+                    opaque++;
+                    int v = Mathf.Max(pixels[i].r, Mathf.Max(pixels[i].g, pixels[i].b));
+                    if (v > maxRgb) { maxRgb = v; }
+                }
+            }
+
+            if (opaque == 0 || maxRgb > 60)
+            {
+                importer.isReadable = readable;
+                importer.SaveAndReimport();
+                return;
+            }
+
+            // 剪影提亮：保留相对明暗，整体抬到 70~140 的墨灰区间
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a <= 8)
+                {
+                    continue;
+                }
+
+                Color32 c = pixels[i];
+                c.r = (byte)Mathf.Clamp(70 + c.r * 2, 0, 255);
+                c.g = (byte)Mathf.Clamp(70 + c.g * 2, 0, 255);
+                c.b = (byte)Mathf.Clamp(68 + c.b * 2, 0, 255);
+                pixels[i] = c;
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            byte[] png = texture.EncodeToPNG();
+            System.IO.File.WriteAllBytes(path, png);
+
+            importer.isReadable = readable;
+            importer.SaveAndReimport();
+            Debug.Log("[ArtFixup] 剪影提亮 " + System.IO.Path.GetFileName(path) + "（原最大亮度 " + maxRgb + "）");
         }
 
         /// <summary>纸白抠图：源图没有 alpha 时，把接近纸白的像素变透明并写回工程副本。</summary>

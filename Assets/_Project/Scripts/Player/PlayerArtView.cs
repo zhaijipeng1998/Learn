@@ -21,6 +21,8 @@ namespace Wuxia.Player
         private const float RUN_FPS = 12f;
         private const float ATTACK_FPS = 12f;
         private const float SWORDQI_FPS = 24f;
+        // 攻击动作按需求从攻击素材里抽 8 帧（54 帧里等距取样）
+        private const int ATTACK_FRAME_COUNT = 8;
 
         [SerializeField] private PlayerController _controller;
         [SerializeField] private SpriteRenderer _renderer;
@@ -60,7 +62,7 @@ namespace Wuxia.Player
 
             _idleFrames = LoadFrames(IDLE_ATLAS);
             _runFrames = LoadFrames(RUN_ATLAS);
-            _attackFrames = LoadFrames(ATTACK_ATLAS);
+            _attackFrames = BuildSubset(LoadFrames(ATTACK_ATLAS), ATTACK_FRAME_COUNT);
             _swordQiFrames = LoadFrames(SWORDQI_ATLAS);
         }
 
@@ -139,6 +141,24 @@ namespace Wuxia.Player
         {
             _timer = 0f;
             _index = -1;
+        }
+
+        /// <summary>从完整序列里等距抽取指定帧数（攻击动作用）。</summary>
+        private static Sprite[] BuildSubset(Sprite[] source, int count)
+        {
+            if (source == null || source.Length == 0 || count <= 0 || source.Length <= count)
+            {
+                return source;
+            }
+
+            Sprite[] subset = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                int index = Mathf.RoundToInt((float)i * (source.Length - 1) / (count - 1));
+                subset[i] = source[Mathf.Clamp(index, 0, source.Length - 1)];
+            }
+
+            return subset;
         }
 
         private static Sprite[] LoadFrames(string atlasPath)

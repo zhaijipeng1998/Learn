@@ -32,6 +32,8 @@ namespace Wuxia.Player
 
         public string CurrentClipName { get { return _current != null ? _current.name : string.Empty; } }
         public bool HasClips { get { return _idle != null && _run != null && _attack != null; } }
+        public bool IsPlayingClip { get { return _animation != null && _animation.isPlaying; } }
+        public float VisualHeight { get { return _renderer != null ? _renderer.bounds.size.y : 0f; } }
 
         private void Awake()
         {

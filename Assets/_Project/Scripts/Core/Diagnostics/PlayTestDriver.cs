@@ -586,13 +586,21 @@ namespace Wuxia.Core.Diagnostics
                     procedural == null || !procedural.activeSelf);
             }
 
+            Check("玩家视觉高度≈2 unit（实测 " + (artView != null ? artView.VisualHeight.ToString("F2") : "?") + "）",
+                artView != null && Mathf.Abs(artView.VisualHeight - 2f) < 0.3f);
+            Check("玩家动画正在播放（" + (artView != null ? artView.CurrentClipName : "?") + "）",
+                artView != null && artView.IsPlayingClip);
+
             EnemyBase anyEnemy = FindFirst<EnemyBase>();
             if (anyEnemy != null)
             {
                 SpriteRenderer enemyRenderer = anyEnemy.GetComponent<SpriteRenderer>();
-                Check("敌人已换成品贴图（" + (enemyRenderer != null && enemyRenderer.sprite != null
-                        ? enemyRenderer.sprite.name : "?") + "）",
-                    enemyRenderer != null && enemyRenderer.sprite != null);
+                float enemyHeight = enemyRenderer != null ? enemyRenderer.bounds.size.y : 0f;
+                float dataHeight = anyEnemy.Data != null ? anyEnemy.Data.Size.y : 0f;
+                Check("敌人尺寸与数据一致（视觉 " + enemyHeight.ToString("F2")
+                        + " / 数据 " + dataHeight.ToString("F2") + "）",
+                    enemyRenderer != null && enemyRenderer.sprite != null
+                        && Mathf.Abs(enemyHeight - dataHeight) < 0.3f);
             }
 
             if (dummy != null)

@@ -57,6 +57,9 @@ namespace Wuxia.Editor
 
             AnimationClip clip = new AnimationClip();
             clip.name = anim.clip;
+            // 必须是 legacy：运行时的 Animation 组件只播 legacy 片段，
+            // 否则叠上去的换图曲线不会生效（表现就是「人物没有动作」）。
+            clip.legacy = true;
             clip.frameRate = anim.fps;
 
             EditorCurveBinding binding = EditorCurveBinding.PPtrCurve(

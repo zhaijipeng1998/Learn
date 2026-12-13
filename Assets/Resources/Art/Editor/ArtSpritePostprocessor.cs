@@ -63,12 +63,15 @@ namespace Wuxia.Editor
         private void ApplyAtlas(TextureImporter importer, ArtManifest manifest, ArtAnim anim)
         {
             importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = manifest.sprite.pixelsPerUnit;
 
             int cellW = anim.cellSize[0];
             int cellH = anim.cellSize[1];
-            float pivotX = anim.pivotNormalized[0];
-            float pivotY = anim.pivotNormalized[1];
+            // 每格恰好 1 unit 高：由实体 localScale 放大到实际体型，
+            // 否则「清单 PPU + 实体缩放」会双重放大（人物偏大）。
+            importer.spritePixelsPerUnit = Mathf.Max(1f, cellH);
+            // 实体坐标代表中心，pivot 必须居中，脚底才会与碰撞体底边对齐。
+            float pivotX = 0.5f;
+            float pivotY = 0.5f;
             string baseName = System.IO.Path.GetFileNameWithoutExtension(assetPath);
 
             SpriteMetaData[] metas = new SpriteMetaData[anim.columns * anim.rows];
@@ -95,13 +98,15 @@ namespace Wuxia.Editor
 
         private void ApplyPortrait(TextureImporter importer)
         {
+            // PPU 由 ArtSpriteFixup 统一成「整图 1 unit 高」，这里不再覆盖清单值，
+            // 否则每次导入都会把口径改回去，导致人物被放大。
             importer.spriteImportMode = SpriteImportMode.Single;
-            float ppu = ArtManifestProvider.FindPortraitPPU(assetPath);
-            importer.spritePixelsPerUnit = ppu <= 0f ? 200f : ppu;
 
             TextureImporterSettings settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = new Vector2(0.5f, 0.5f);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
         }
     }

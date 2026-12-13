@@ -8,7 +8,7 @@ AnimationClip:
   m_PrefabAsset: {fileID: 0}
   m_Name: Fx_SwordQi_Projectile
   serializedVersion: 7
-  m_Legacy: 0
+  m_Legacy: 1
   m_Compressed: 0
   m_UseHighQualityCurve: 1
   m_RotationCurves: []
@@ -55,29 +55,8 @@ AnimationClip:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
   m_ClipBindingConstant:
-    genericBindings:
-    - serializedVersion: 2
-      path: 0
-      attribute: 0
-      script: {fileID: 0}
-      typeID: 212
-      customType: 23
-      isPPtrCurve: 1
-      isIntCurve: 0
-      isSerializeReferenceCurve: 0
-    pptrCurveMapping:
-    - {fileID: 916575973262517170, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: 1113402515467166924, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: 2550461984949190546, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: 6676974426130419183, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: 586629345645157731, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -6520780775380810473, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -1666873615899695625, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -6884326690655036386, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -6262415613437921265, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: 8949133115155324554, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -7690861461720601230, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
-    - {fileID: -6684475192863260856, guid: ee52763cc72eaeb4aa9b5a38fa4969cf, type: 3}
+    genericBindings: []
+    pptrCurveMapping: []
   m_AnimationClipSettings:
     serializedVersion: 2
     m_AdditiveReferencePoseClip: {fileID: 0}

@@ -73,6 +73,8 @@ namespace Wuxia.Player
             }
 
             _renderer.sprite = portrait;
+            // 渲染器颜色会与贴图相乘：场景里默认是墨黑，会把成品图压成剪影，必须置白
+            _renderer.color = Color.white;
         }
 
         private void SetupAnimation()

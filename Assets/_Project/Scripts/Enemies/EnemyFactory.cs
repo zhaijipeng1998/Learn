@@ -34,6 +34,8 @@ namespace Wuxia.Enemies
             // 优先用成品贴图（Resources/Art），缺失时回落到程序化剪影
             Sprite artSprite = ArtLibrary.EnemySprite(data.Kind);
             renderer.sprite = artSprite != null ? artSprite : SilhouetteArt.Get(SilhouetteOf(data.Kind));
+            // 成品图必须用白色渲染：data.Color 是占位时代的墨色，会把多色成品压成单色剪影
+            renderer.color = artSprite != null ? Color.white : data.Color;
             renderer.color = data.Color;
             renderer.sortingOrder = ArtPalette.ORDER_CHARACTER;
 

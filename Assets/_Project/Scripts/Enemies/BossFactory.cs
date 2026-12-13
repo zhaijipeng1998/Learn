@@ -32,6 +32,7 @@ namespace Wuxia.Enemies
             Sprite artSprite = ArtLibrary.BossSprite(data.Kind);
             renderer.sprite = artSprite != null ? artSprite : SilhouetteArt.Get(
                 data.Kind == BossKind.BambooBlade ? SilhouetteKind.BossBamboo : SilhouetteKind.BossSword);
+            renderer.color = artSprite != null ? Color.white : data.Color;
             renderer.color = data.Color;
             renderer.sortingOrder = ArtPalette.ORDER_CHARACTER + 1;
 

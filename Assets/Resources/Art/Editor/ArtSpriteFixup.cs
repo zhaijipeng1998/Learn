@@ -68,8 +68,16 @@ namespace Wuxia.Editor
 
         private static void FixAtlas(TextureImporter importer, ArtAnim anim)
         {
-            float cellH = Mathf.Max(1f, anim.cellSize[1]);
             int cellW = anim.cellSize[0];
+            float cellH = Mathf.Max(1f, anim.cellSize[1]);
+
+            // 每格里有留白，直接按格高定 PPU 会把人物缩小（显瘦）。
+            // 先量整张图的实际内容高度，用它当 PPU，让人物接近 1 unit。
+            float contentH = MeasureContentHeight(importer.assetPath);
+            if (contentH > 1f)
+            {
+                cellH = contentH;
+            }
             importer.spriteImportMode = SpriteImportMode.Multiple;
             importer.spritePixelsPerUnit = cellH;
 
@@ -142,8 +150,47 @@ namespace Wuxia.Editor
 
             // 源纹理是 RGB24，直接 EncodeToPNG 不会写 alpha 通道；
             // 必须新建 RGBA32 纹理再编码，透明才不会丢。
-            Texture2D rgba = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
-            rgba.SetPixels32(pixels);
+            // 同时按内容裁紧：人物占满画幅，缩放后不会被空白边「压瘦」。
+            int minX = texture.width, minY = texture.height, maxX = -1, maxY = -1;
+            for (int y = 0; y < texture.height; y++)
+            {
+                int rowOffset = y * texture.width;
+                for (int x = 0; x < texture.width; x++)
+                {
+                    if (pixels[rowOffset + x].a > 8)
+                    {
+                        if (x < minX) { minX = x; }
+                        if (x > maxX) { maxX = x; }
+                        if (y < minY) { minY = y; }
+                        if (y > maxY) { maxY = y; }
+                    }
+                }
+            }
+
+            if (maxX < minX || maxY < minY)
+            {
+                importer.isReadable = readable;
+                importer.SaveAndReimport();
+                return;
+            }
+
+            int pad = 2;
+            int cropX = Mathf.Max(0, minX - pad);
+            int cropY = Mathf.Max(0, minY - pad);
+            int cropW = Mathf.Min(texture.width - cropX, maxX - minX + 1 + pad * 2);
+            int cropH = Mathf.Min(texture.height - cropY, maxY - minY + 1 + pad * 2);
+
+            Color32[] cropped = new Color32[cropW * cropH];
+            for (int y = 0; y < cropH; y++)
+            {
+                for (int x = 0; x < cropW; x++)
+                {
+                    cropped[y * cropW + x] = pixels[(cropY + y) * texture.width + (cropX + x)];
+                }
+            }
+
+            Texture2D rgba = new Texture2D(cropW, cropH, TextureFormat.RGBA32, false);
+            rgba.SetPixels32(cropped);
             rgba.Apply(false, false);
             byte[] png = rgba.EncodeToPNG();
             UnityEngine.Object.DestroyImmediate(rgba);
@@ -151,7 +198,60 @@ namespace Wuxia.Editor
 
             importer.isReadable = readable;
             importer.SaveAndReimport();
-            Debug.Log("[ArtFixup] 抠图 " + System.IO.Path.GetFileName(path) + "，透明化像素 " + keyed);
+
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = Mathf.Max(1, cropH);
+            importer.SaveAndReimport();
+            Debug.Log("[ArtFixup] 抠图+裁紧 " + System.IO.Path.GetFileName(path)
+                + "（透明像素 " + keyed + "，画幅 " + cropW + "x" + cropH + "）");
+        }
+
+        /// <summary>量一张图里不透明内容的像素高度（用于确定「人物 = 1 unit」的 PPU）。</summary>
+        private static float MeasureContentHeight(string path)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null)
+            {
+                return 0f;
+            }
+
+            bool readable = importer.isReadable;
+            if (!readable)
+            {
+                importer.isReadable = true;
+                importer.SaveAndReimport();
+            }
+
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            float height = 0f;
+
+            if (texture != null)
+            {
+                Color32[] pixels = texture.GetPixels32();
+                int minY = texture.height;
+                int maxY = -1;
+                for (int y = 0; y < texture.height; y++)
+                {
+                    int rowOffset = y * texture.width;
+                    for (int x = 0; x < texture.width; x++)
+                    {
+                        if (pixels[rowOffset + x].a > 8)
+                        {
+                            if (y < minY) { minY = y; }
+                            if (y > maxY) { maxY = y; }
+                        }
+                    }
+                }
+
+                if (maxY >= minY)
+                {
+                    height = maxY - minY + 1;
+                }
+            }
+
+            importer.isReadable = readable;
+            importer.SaveAndReimport();
+            return height;
         }
 
         private static bool FixSingle(TextureImporter importer, string path)

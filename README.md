@@ -6,9 +6,21 @@
 - 渲染：2D URP ｜ 输入：`com.unity.inputsystem` ｜ 语言：C# 9 / .NET Standard 2.1
 - 美术：程序化生成 + 后期导入的水墨剪影素材
 
-## 在线试玩
+## 试玩方式
 
-> 部署后在这里填网址（GitHub Pages）
+### 方式一：下载 Windows 版（推荐，离线可玩）
+
+- 下载：[dist/WuxiaRogue-Windows.zip](./dist/WuxiaRogue-Windows.zip)（64 MB）
+- 解压后双击 `WuxiaRogue.exe` 直接开始
+- 系统要求：Windows 10 / 11 64 位
+
+### 方式二：浏览器直接玩（需仓库开启 GitHub Pages）
+
+开启：仓库 Settings → Pages → Source 选 `Deploy from a branch` → 分支 `gh-pages` → `/ (root)` → Save
+
+打开：https://zhaijipeng1998.github.io/Learn/
+
+> 首次加载约 79 MB，等十几秒；网页版为保证浏览器兼容没有启用视频背景。
 
 ## 操作
 

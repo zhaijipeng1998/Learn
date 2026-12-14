@@ -29,6 +29,12 @@ namespace Wuxia.Core.Presentation
 
         private void Awake()
         {
+#if UNITY_WEBGL
+            // 浏览器里 VideoPlayer 依赖用户手势解锁与编解码支持，网页版先不启用视频背景，
+            // 让程序化远山/竹影兜底，避免整块黑屏。
+            return;
+#endif
+
             VideoClip clip = Resources.Load<VideoClip>(CLIP_PATH);
             if (clip == null)
             {

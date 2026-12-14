@@ -2,6 +2,8 @@ using System.Collections;
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Wuxia.Combat;
+using Wuxia.Enemies;
 using Wuxia.Player;
 using Wuxia.Run;
 using Wuxia.Waves;
@@ -75,6 +77,27 @@ namespace Wuxia.Core.Diagnostics
                 yield return new WaitForSecondsRealtime(0.6f);
             }
 
+            // 命中瞬间：打最近的一只敌人，看伤害数字、墨点与顿帧
+            EnemyBase target = FindNearestEnemy();
+            DamageResolver resolver = FindObjectOfType<DamageResolver>();
+            if (target != null && resolver != null)
+            {
+                DamageReceiver receiver = target.GetComponent<DamageReceiver>();
+                if (receiver != null)
+                {
+                    DamageInfo info = new DamageInfo();
+                    info.Amount = 30;
+                    info.Facing = 1;
+                    info.HitPoint = target.transform.position;
+                    info.SourcePosition = target.transform.position - new Vector3(1.5f, 0f, 0f);
+                    resolver.Apply(info, receiver);
+
+                    yield return new WaitForSecondsRealtime(0.1f);
+                    yield return Shot("07_hit");
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+            }
+
             if (waves != null)
             {
                 waves.SkipToBoss();
@@ -87,6 +110,32 @@ namespace Wuxia.Core.Diagnostics
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #endif
+        }
+
+        private EnemyBase FindNearestEnemy()
+        {
+            EnemyBase[] all = FindObjectsOfType<EnemyBase>();
+            EnemyBase best = null;
+            float bestDistance = float.MaxValue;
+            PlayerController player = FindObjectOfType<PlayerController>();
+            Vector3 origin = player != null ? player.transform.position : Vector3.zero;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].IsDead)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(all[i].transform.position, origin);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = all[i];
+                }
+            }
+
+            return best;
         }
 
         private IEnumerator Shot(string name)

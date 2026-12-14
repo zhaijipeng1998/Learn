@@ -11,7 +11,7 @@ namespace Wuxia.Enemies
     /// 落地时把最近的一层台面认作新的基准高度。
     /// @trace MECH-005, NUM-002
     /// </summary>
-    public abstract class EnemyBase : MonoBehaviour
+    public abstract class EnemyBase : MonoBehaviour, IHitReaction
     {
         protected const float GRAVITY = 45f;
         protected const float LAND_SNAP_EPSILON = 0.06f;
@@ -414,6 +414,30 @@ namespace Wuxia.Enemies
         private void HandleDamaged(int amount)
         {
             _hurtTimer = 0.12f;
+        }
+
+        /// <summary>
+        /// 受击反应：硬直比默认更长（受击期间会跳过 AI，等于被打断），
+        /// 小招式也补一个最小后仰，否则看起来像"打了没反应"。
+        /// </summary>
+        public void OnHit(DamageInfo info)
+        {
+            if (_isDead)
+            {
+                return;
+            }
+
+            _hurtTimer = Mathf.Max(_hurtTimer, 0.16f);
+
+            if (_body == null || info.KnockbackVelocity >= 1.5f)
+            {
+                return;
+            }
+
+            float direction = transform.position.x >= info.SourcePosition.x ? 1f : -1f;
+            Vector2 velocity = _body.velocity;
+            velocity.x = direction * 1.5f;
+            _body.velocity = velocity;
         }
 
         private void HandleDied()

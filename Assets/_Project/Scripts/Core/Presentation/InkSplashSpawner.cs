@@ -55,6 +55,12 @@ namespace Wuxia.Core.Presentation
 
         private void Awake()
         {
+            // 贴图没接就自己造一个墨滴：否则整段飞溅静默失效，命中会毫无反馈
+            if (_sprite == null)
+            {
+                _sprite = SilhouetteArt.Get(SilhouetteKind.InkDrop);
+            }
+
             if (_sprite == null)
             {
                 return;

@@ -439,9 +439,40 @@ namespace Wuxia.Core.Diagnostics
                     probe.Facing = 1;
                     probe.HitPoint = boss.transform.position;
                     probe.SourcePosition = boss.transform.position - new Vector3(2f, 0f, 0f);
-                    bool probeApplied = bossReceiver != null ? bossReceiver.ApplyDamage(probe) : false;
+                    // 走真实结算链路（Resolver → 受击盒 → 顿帧/震屏/墨点/数字/后仰）
+                    DamageResolver resolver = FindFirst<DamageResolver>();
+                    Check("场景里有伤害结算器 DamageResolver", resolver != null);
+
+                    Rigidbody2D bossBody = boss.GetComponent<Rigidbody2D>();
+                    float bodyBefore = bossBody != null ? bossBody.velocity.x : 0f;
+
+                    bool probeApplied = false;
+                    if (resolver != null && bossReceiver != null)
+                    {
+                        probeApplied = resolver.Apply(probe, bossReceiver);
+                    }
+
                     Check("玩家伤害能扣 BOSS 血（" + beforeProbe + " → " + boss.Health.Current + "）",
                         probeApplied && boss.Health.Current < beforeProbe);
+
+                    if (resolver != null)
+                    {
+                        Check("顿帧按伤害分档（30 伤害 → " + resolver.LastHitStop.ToString("F2") + " s，应 0.08）",
+                            Mathf.Abs(resolver.LastHitStop - 0.08f) < 0.005f);
+                    }
+
+                    HitFeedback feedback = HitFeedback.Instance;
+                    Check("命中弹出伤害数字（活跃 " + (feedback != null ? feedback.ActiveCount : -1)
+                            + " 个，最后 " + (feedback != null ? feedback.LastAmount : -1) + "）",
+                        feedback != null && feedback.ActiveCount > 0 && feedback.LastAmount == 30);
+
+                    float bodyAfter = bossBody != null ? bossBody.velocity.x : 0f;
+                    Check("BOSS 受击有后仰位移（水平速度 " + bodyBefore.ToString("F2")
+                            + " → " + bodyAfter.ToString("F2") + "）",
+                        bossBody != null && Mathf.Abs(bodyAfter - bodyBefore) > 0.5f);
+
+                    // 顿帧期间 timeScale=0，等它恢复再继续
+                    yield return new WaitForSecondsRealtime(0.2f);
                     Check("BOSS 血条随伤害下降（" + fillBeforeProbe.ToString("F3") + " → "
                         + (hud != null ? hud.BossFillAmount.ToString("F3") : "?") + "）",
                         hud != null && hud.BossFillAmount < fillBeforeProbe);

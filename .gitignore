@@ -12,6 +12,9 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
+# --- 构建输出（曾经误提交过一次，含 30MB UnityPlayer.dll）---
+/[Tt]emp[Bb]uild/
+
 # --- 自动生成的工程文件（Unity 会重建）---
 *.csproj
 *.unityproj
